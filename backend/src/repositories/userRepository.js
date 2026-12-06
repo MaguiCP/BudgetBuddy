@@ -1,5 +1,3 @@
-import User from '../models/User.js';
-
 const users = [];
 
 export const addUser = (user) => {
@@ -38,5 +36,3 @@ export const deleteUser = (id) => {
   users.splice(index, 1);
   return true;
 };
-
-export default User;
