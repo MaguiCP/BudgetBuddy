@@ -1,11 +1,10 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { apiLimiter } from '../middlewares/rateLimiters.js';
 import userMiddleware from '../middlewares/userMiddleware.js';
 import { createRecurring, getRecurring, updateRecurring, deleteRecurring, generateRecurring } from '../controllers/recurringTransactionController.js';
 
 const router = express.Router();
-const recurringLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });
-router.use(userMiddleware, recurringLimiter);
+router.use(apiLimiter, userMiddleware);
 router.get('/', getRecurring);
 router.post('/', createRecurring);
 router.put('/:id', updateRecurring);
