@@ -7,7 +7,32 @@ import {
   updateRecurringTransaction,
 } from '../repositories/recurringTransactionRepository.js';
 import { addTransaction } from '../models/Transaction.js';
-import { validateRecurringTransaction, validateRecurringTransactionId } from '../validation/recurringTransactionValidation.js';
+import { nextId } from '../utils/id.js';
+import {
+  validateRecurringTransaction,
+  validateRecurringTransactionId,
+  validateRecurringTransactionUpdate,
+} from '../validation/recurringTransactionValidation.js';
+
+// Moves a date one month ahead on the anchor day, or on the last day of the
+// month when that month is shorter (31 Jan -> 28 Feb, instead of 3 Mar).
+export const addOneMonth = (value, anchorDay) => {
+  const date = new Date(value);
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const day = Math.min(anchorDay ?? date.getUTCDate(), daysInMonth);
+
+  return new Date(Date.UTC(
+    year,
+    month,
+    day,
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds(),
+  ));
+};
 
 const forUser = (id, userId) => {
   const item = findRecurringTransactionById(id);
@@ -24,6 +49,7 @@ export const createRecurringTransaction = async (data, userId) => {
     validated.frequency,
     validated.nextDate,
     userId,
+    validated.active,
   ));
 };
 
@@ -32,8 +58,11 @@ export const getUserRecurringTransactions = (userId) => getRecurringTransactions
 export const updateRecurringTransactionById = async (idData, data, userId) => {
   const { id } = await validateRecurringTransactionId(idData);
   if (!forUser(id, userId)) throw new Error('Recurring transaction not found.');
-  const validated = await validateRecurringTransaction(data);
-  return updateRecurringTransaction(id, validated);
+  const validated = await validateRecurringTransactionUpdate(data);
+  const changes = validated.nextDate
+    ? { ...validated, anchorDay: new Date(validated.nextDate).getUTCDate() }
+    : validated;
+  return updateRecurringTransaction(id, changes);
 };
 
 export const deleteRecurringTransactionById = async (idData, userId) => {
@@ -49,7 +78,7 @@ export const generateRecurringTransactionById = async (idData, userId) => {
 
   const amount = recurring.type === 'expense' ? -Math.abs(recurring.amount) : Math.abs(recurring.amount);
   const transaction = {
-    id: Date.now() + Math.floor(Math.random() * 1000),
+    id: nextId(),
     description: recurring.description,
     amount,
     type: recurring.type,
@@ -59,7 +88,6 @@ export const generateRecurringTransactionById = async (idData, userId) => {
   };
   addTransaction(transaction);
 
-  const nextDate = new Date(recurring.nextDate);
-  nextDate.setMonth(nextDate.getMonth() + 1);
-  return updateRecurringTransaction(id, { ...recurring, nextDate: nextDate.toISOString() });
+  const nextDate = addOneMonth(recurring.nextDate, recurring.anchorDay);
+  return updateRecurringTransaction(id, { nextDate: nextDate.toISOString() });
 };

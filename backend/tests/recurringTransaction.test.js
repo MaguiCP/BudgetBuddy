@@ -96,4 +96,34 @@ describe('Recurring transactions API', () => {
       .set('Authorization', `Bearer ${token}`);
     expect(remove.status).toBe(200);
   });
+
+  it('keeps the due day across short months when generating', async () => {
+    const create = await request(server)
+      .post('/api/recurring-transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description: 'Salary', amount: 1500, type: 'income', category: 'Work', nextDate: '2027-01-31' });
+    const id = create.body.recurringTransaction.id;
+
+    const generate = () => request(server).post(`/api/recurring-transaction/${id}/generate`).set('Authorization', `Bearer ${token}`);
+
+    expect((await generate()).body.recurringTransaction.nextDate).toContain('2027-02-28');
+    expect((await generate()).body.recurringTransaction.nextDate).toContain('2027-03-31');
+  });
+
+  it('keeps a paused recurring transaction paused when an update omits active', async () => {
+    const create = await request(server)
+      .post('/api/recurring-transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description: 'Gym', amount: 30, type: 'expense', category: 'Health', nextDate: '2026-10-05', active: false });
+    const id = create.body.recurringTransaction.id;
+
+    const update = await request(server)
+      .put(`/api/recurring-transaction/${id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description: 'Gym', amount: 35, type: 'expense', category: 'Health', nextDate: '2026-10-05' });
+
+    expect(update.status).toBe(200);
+    expect(update.body.recurringTransaction.active).toBe(false);
+    expect(update.body.recurringTransaction.amount).toBe(35);
+  });
 });
