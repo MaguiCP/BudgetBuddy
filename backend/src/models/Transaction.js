@@ -1,6 +1,8 @@
+import { nextId } from '../utils/id.js';
+
 class Transaction {
   constructor(description, amount, category, userId, date = new Date(), type) {
-    this.id = Date.now() + Math.floor(Math.random() * 1000);
+    this.id = nextId();
     this.category = category;
     this.description = description;
     this.type = type || (Number(amount) >= 0 ? 'income' : 'expense');
