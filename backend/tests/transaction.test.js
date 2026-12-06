@@ -397,4 +397,29 @@ describe('Transaction API', () => {
     expect(response.status).toBe(200);
     expect(response.body).toBeInstanceOf(Array);
   });
+
+  it('sorts newest first and keeps page and limit within bounds', async () => {
+    const send = (description, date) => request(server)
+      .post('/api/transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description, amount: 10, category: 'Ordering', date });
+
+    await send('Older entry', '2020-01-01');
+    await send('Newer entry', '2030-01-01');
+
+    const newestFirst = await request(server)
+      .get('/api/transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .query({ sort: 'date', order: 'desc', category: 'Ordering' });
+
+    expect(newestFirst.body.transactions.map((t) => t.description)).toEqual(['Newer entry', 'Older entry']);
+
+    const outOfBounds = await request(server)
+      .get('/api/transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .query({ page: -3, limit: 5000 });
+
+    expect(outOfBounds.body.page).toBe(1);
+    expect(outOfBounds.body.limit).toBe(100);
+  });
 });
