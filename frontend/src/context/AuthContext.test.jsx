@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { AuthProvider, useAuth } from './AuthContext';
+import { AUTH_EXPIRED_EVENT } from '../services/api';
 
 const tokenExpiringIn = (seconds) => {
   const payload = window.btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + seconds }));
@@ -81,5 +82,17 @@ describe('AuthContext', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(() => renderHook(() => useAuth())).toThrow('useAuth must be used inside an AuthProvider');
+  });
+
+  test('logs out when the API reports an expired session', () => {
+    window.localStorage.setItem('token', tokenExpiringIn(3600));
+
+    render(<AuthProvider><TokenProbe /></AuthProvider>);
+    act(() => {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    });
+
+    expect(screen.getByTestId('token')).toBeEmptyDOMElement();
+    expect(window.localStorage.getItem('token')).toBeNull();
   });
 });

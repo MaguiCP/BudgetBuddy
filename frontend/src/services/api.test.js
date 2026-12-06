@@ -1,6 +1,6 @@
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-import api, { getApiErrorMessage } from './api';
+import api, { AUTH_EXPIRED_EVENT, getApiErrorMessage } from './api';
 
 describe('getApiErrorMessage', () => {
   test('explains that the server cannot be reached when there is no response', () => {
@@ -46,5 +46,44 @@ describe('api client', () => {
 
   test('sends no authorization header without a token', () => {
     expect(runRequestInterceptor({ headers: {} }).headers.Authorization).toBeUndefined();
+  });
+});
+
+describe('expired session handling', () => {
+  const runResponseError = (error) => api.interceptors.response.handlers[0].rejected(error);
+  const runResponseSuccess = (response) => api.interceptors.response.handlers[0].fulfilled(response);
+
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  test('announces an expired session on 401 while logged in', async () => {
+    const listener = vi.fn();
+    window.addEventListener(AUTH_EXPIRED_EVENT, listener);
+    window.localStorage.setItem('token', 'abc');
+    const error = { response: { status: 401 } };
+
+    await expect(runResponseError(error)).rejects.toBe(error);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener(AUTH_EXPIRED_EVENT, listener);
+  });
+
+  test('ignores 401 when logged out (wrong password) and other errors', async () => {
+    const listener = vi.fn();
+    window.addEventListener(AUTH_EXPIRED_EVENT, listener);
+
+    await expect(runResponseError({ response: { status: 401 } })).rejects.toBeDefined();
+    window.localStorage.setItem('token', 'abc');
+    await expect(runResponseError({ response: { status: 500 } })).rejects.toBeDefined();
+    await expect(runResponseError(new Error('Network error'))).rejects.toBeDefined();
+
+    expect(listener).not.toHaveBeenCalled();
+    window.removeEventListener(AUTH_EXPIRED_EVENT, listener);
+  });
+
+  test('passes successful responses through', () => {
+    const response = { status: 200 };
+    expect(runResponseSuccess(response)).toBe(response);
   });
 });

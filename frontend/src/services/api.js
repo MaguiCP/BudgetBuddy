@@ -43,4 +43,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export const AUTH_EXPIRED_EVENT = 'budgetbuddy:auth-expired';
+
+// A 401 while logged in means the session is no longer valid (expired token,
+// deleted account, server restarted). Tell the app so it can log out.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && localStorage.getItem('token')) {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 export default api;
