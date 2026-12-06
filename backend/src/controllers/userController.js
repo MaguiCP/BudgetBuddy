@@ -33,7 +33,7 @@ const updateUserDetails = async (req, res) => {
     const user = await updateUserService(req.params, req.body);
     return res.status(200).json({ message: 'User updated successfully!', user });
   } catch (error) {
-    const status = error.message === 'User not found.' ? 404 : 400;
+    const status = error.message === 'User not found.' ? 404 : error.message === 'Username already exists.' ? 409 : 400;
     return res.status(status).json({ error: error.message });
   }
 };

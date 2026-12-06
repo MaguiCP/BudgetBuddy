@@ -18,7 +18,6 @@ describe('Category API', () => {
         username: 'catuser',
         password: 'catpassword',
         email: 'catuser@example.com',
-        role: 'user',
       });
 
     expect(registerResponse.status).toBe(201);
