@@ -1,5 +1,3 @@
-import Category from '../models/Category.js';
-
 const categories = [];
 
 export const addCategory = (category) => {
@@ -34,5 +32,3 @@ export const deleteCategory = (id) => {
   categories.splice(index, 1);
   return true;
 };
-
-export default Category;

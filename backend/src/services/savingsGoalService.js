@@ -1,3 +1,4 @@
+import { NotFoundError } from '../errors.js';
 import SavingsGoal from '../models/SavingsGoal.js';
 import {
   addSavingsGoal,
@@ -28,12 +29,12 @@ export const getUserSavingsGoals = (userId) => getSavingsGoals().filter((goal) =
 
 export const updateSavingsGoalById = async (idData, data, userId) => {
   const { id } = await validateSavingsGoalId(idData);
-  if (!findForUser(id, userId)) throw new Error('Savings goal not found.');
+  if (!findForUser(id, userId)) throw new NotFoundError('Savings goal not found.');
   const validated = await validateSavingsGoalUpdate(data);
   return updateSavingsGoal(id, validated);
 };
 
 export const deleteSavingsGoalById = async (idData, userId) => {
   const { id } = await validateSavingsGoalId(idData);
-  if (!findForUser(id, userId) || !deleteSavingsGoal(id)) throw new Error('Savings goal not found.');
+  if (!findForUser(id, userId) || !deleteSavingsGoal(id)) throw new NotFoundError('Savings goal not found.');
 };

@@ -2,6 +2,12 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
 import { getJwtSecret } from '../config/env.js';
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../errors.js';
 import User from '../models/User.js';
 import {
   addUser,
@@ -35,7 +41,7 @@ export const registerUser = async (userData) => {
   const existingUser = findUserByUsername(validatedUser.username);
 
   if (existingUser) {
-    throw new Error('Username already exists.');
+    throw new ConflictError('Username already exists.');
   }
 
   const hashedPassword = await bcrypt.hash(validatedUser.password, 10);
@@ -51,13 +57,13 @@ export const loginUser = async (credentials) => {
   const user = findUserByUsername(validatedCredentials.username);
 
   if (!user) {
-    throw new Error('Invalid credentials.');
+    throw new UnauthorizedError('Invalid credentials.');
   }
 
   const isPasswordValid = await bcrypt.compare(validatedCredentials.password, user.password);
 
   if (!isPasswordValid) {
-    throw new Error('Invalid credentials.');
+    throw new UnauthorizedError('Invalid credentials.');
   }
 
   const token = jwt.sign(
@@ -74,7 +80,7 @@ export const getUserById = async (idData) => {
   const user = findUserById(id);
 
   if (!user) {
-    throw new Error('User not found.');
+    throw new NotFoundError('User not found.');
   }
 
   return sanitizeUser(user);
@@ -87,7 +93,7 @@ export const updateUserDetails = async (idData, payload) => {
   const existingUser = findUserById(id);
 
   if (!existingUser) {
-    throw new Error('User not found.');
+    throw new NotFoundError('User not found.');
   }
 
   const validated = await validateUserAdminUpdate(payload);
@@ -96,7 +102,7 @@ export const updateUserDetails = async (idData, payload) => {
     const existingUsername = findUserByUsername(validated.username);
 
     if (existingUsername && existingUsername.id !== existingUser.id) {
-      throw new Error('Username already exists.');
+      throw new ConflictError('Username already exists.');
     }
   }
 
@@ -106,13 +112,7 @@ export const updateUserDetails = async (idData, payload) => {
     updatedUser.password = await bcrypt.hash(validated.password, 10);
   }
 
-  const user = updateUser(id, updatedUser);
-
-  if (!user) {
-    throw new Error('Error updating user.');
-  }
-
-  return sanitizeUser(user);
+  return sanitizeUser(updateUser(id, updatedUser));
 };
 
 export const updateOwnProfile = async (userId, payload) => {
@@ -120,20 +120,20 @@ export const updateOwnProfile = async (userId, payload) => {
   const existingUser = findUserById(userId);
 
   if (!existingUser) {
-    throw new Error('User not found.');
+    throw new NotFoundError('User not found.');
   }
 
   const usernameChanged = validated.username.toLowerCase() !== existingUser.username.toLowerCase();
   const existingUsername = findUserByUsername(validated.username);
 
   if (usernameChanged && existingUsername && existingUsername.id !== userId) {
-    throw new Error('Username already exists.');
+    throw new ConflictError('Username already exists.');
   }
 
   if (validated.password) {
     const passwordMatches = await bcrypt.compare(validated.currentPassword, existingUser.password);
     if (!passwordMatches) {
-      throw new Error('Current password is incorrect.');
+      throw new BadRequestError('Current password is incorrect.');
     }
   }
 
@@ -159,11 +159,7 @@ export const updateOwnProfile = async (userId, payload) => {
 
 export const deleteUserById = async (idData) => {
   const { id } = await validateUserId(idData);
-  const deleted = deleteUser(id);
-
-  if (!deleted) {
-    throw new Error('User not found.');
+  if (!deleteUser(id)) {
+    throw new NotFoundError('User not found.');
   }
-
-  return true;
 };

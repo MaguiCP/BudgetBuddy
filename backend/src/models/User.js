@@ -10,25 +10,4 @@ class User {
   }
 }
 
-let users = [];
-
-export const addUser = (user) => {
-  users.push(user);
-};
-
-export const findUserById = (id) => {
-  return users.find(user => user.id === id);
-};
-
-export const updateUser = (id, updatedUser) => {
-  const index = users.findIndex(user => user.id === id);
-  if (index !== -1) {
-    users[index] = { ...users[index], ...updatedUser };
-    return users[index];
-  }
-  return null;
-};
-
-export const getUsers = () => users;
-
-export default User; 
+export default User;

@@ -1,3 +1,4 @@
+import { asyncHandler } from '../middlewares/errorHandler.js';
 import {
   createSavingsGoal,
   deleteSavingsGoalById,
@@ -5,31 +6,21 @@ import {
   updateSavingsGoalById,
 } from '../services/savingsGoalService.js';
 
-const createGoal = async (req, res) => {
-  try {
-    return res.status(201).json({ goal: await createSavingsGoal(req.body, req.user.id) });
-  } catch (error) {
-    return res.status(400).json({ error: error.message });
-  }
+export const createGoal = asyncHandler(async (req, res) => {
+  const goal = await createSavingsGoal(req.body, req.user.id);
+  res.status(201).json({ goal });
+});
+
+export const getGoals = (req, res) => {
+  res.status(200).json(getUserSavingsGoals(req.user.id));
 };
 
-const getGoals = (req, res) => res.status(200).json(getUserSavingsGoals(req.user.id));
+export const updateGoal = asyncHandler(async (req, res) => {
+  const goal = await updateSavingsGoalById(req.params, req.body, req.user.id);
+  res.status(200).json({ goal });
+});
 
-const updateGoal = async (req, res) => {
-  try {
-    return res.status(200).json({ goal: await updateSavingsGoalById(req.params, req.body, req.user.id) });
-  } catch (error) {
-    return res.status(error.message === 'Savings goal not found.' ? 404 : 400).json({ error: error.message });
-  }
-};
-
-const deleteGoal = async (req, res) => {
-  try {
-    await deleteSavingsGoalById(req.params, req.user.id);
-    return res.status(200).json({ message: 'Savings goal deleted successfully.' });
-  } catch (error) {
-    return res.status(error.message === 'Savings goal not found.' ? 404 : 400).json({ error: error.message });
-  }
-};
-
-export { createGoal, getGoals, updateGoal, deleteGoal };
+export const deleteGoal = asyncHandler(async (req, res) => {
+  await deleteSavingsGoalById(req.params, req.user.id);
+  res.status(200).json({ message: 'Savings goal deleted successfully.' });
+});
