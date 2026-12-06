@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+# A new push to the same branch or PR cancels the run that is still going.
+# Runs on main are never cancelled, so every merge gets a full result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+# Job names ("Tests - Backend", ...) are the required status checks of the
+# main branch protection. Renaming them means updating that rule too.
+jobs:
+  lint:
+    name: ESLint - ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: backend
+            label: Backend
+          - project: frontend
+            label: Frontend
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+
+      - run: npm ci
+
+      - name: Run ESLint
+        id: eslint
+        run: npx eslint . --format @microsoft/eslint-formatter-sarif --output-file eslint-results.sarif
+        continue-on-error: true
+
+      - name: Upload ESLint results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ matrix.project }}/eslint-results.sarif
+          category: eslint-${{ matrix.project }}
+          wait-for-processing: true
+
+      - name: Fail if ESLint found problems
+        if: steps.eslint.outcome == 'failure'
+        run: |
+          npx eslint .
+          exit 1
+
+  test:
+    name: Tests - ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: backend
+            label: Backend
+          - project: frontend
+            label: Frontend
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+
+      - run: npm ci
+
+      # Both test scripts already collect coverage and enforce the thresholds.
+      - name: Run tests with coverage
+        run: npm test
+
+  build:
+    name: Build - ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: backend
+            label: Backend
+          - project: frontend
+            label: Frontend
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+
+      - run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build frontend
+        if: matrix.project == 'frontend'
+        run: npm run build
+
+      - name: Check backend starts and answers
+        if: matrix.project == 'backend'
+        env:
+          PORT: 8080
+        run: |
+          npm start > server.log 2>&1 &
+          if ! curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-connrefused http://localhost:8080/api/health; then
+            cat server.log
+            exit 1
+          fi

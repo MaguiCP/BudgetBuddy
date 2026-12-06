@@ -26,6 +26,11 @@ app.use(cors({ origin: 'http://localhost:5173' }));
 
 app.use(bodyParser.json());
 
+// Health check for CI and hosting platforms; kept before the rate limiter.
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 // Limiter global para todas as requisições
 app.use(defaultLimiter);
 
