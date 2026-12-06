@@ -12,6 +12,25 @@ vi.mock('../services/api', async (importOriginal) => ({
   },
 }));
 
+const userCategories = [
+  { id: 1, name: 'Food' },
+  { id: 2, name: 'Transport' },
+  { id: 3, name: 'Salary' },
+];
+
+// Summary responses come from `summaries` in order; /category always returns the user's categories.
+const mockApi = (...summaries) => {
+  let call = 0;
+  api.get.mockImplementation((url) => {
+    if (url === '/category') return Promise.resolve({ data: userCategories });
+    const data = summaries[Math.min(call, summaries.length - 1)];
+    call += 1;
+    return data instanceof Error ? Promise.reject(data) : Promise.resolve({ data });
+  });
+};
+
+const summaryCalls = () => api.get.mock.calls.filter(([url]) => url === '/transaction/summary');
+
 const emptySummary = {
   totalIncome: 0,
   totalExpenses: 0,
@@ -34,8 +53,7 @@ describe('DashboardPage', () => {
   });
 
   test('loads and displays dashboard data', async () => {
-    api.get.mockResolvedValue({
-      data: {
+    mockApi({
         totalIncome: 2500,
         totalExpenses: 1200,
         balance: 1300,
@@ -47,7 +65,6 @@ describe('DashboardPage', () => {
           { id: 1, description: 'Supermarket', category: 'Food', amount: -50 },
           { id: 2, description: 'Salary', category: 'Salary', amount: 2500 },
         ],
-      },
     });
 
     renderWithLanguage(<DashboardPage />);
@@ -66,7 +83,7 @@ describe('DashboardPage', () => {
   });
 
   test('shows empty states when there is no category or transaction data', async () => {
-    api.get.mockResolvedValue({ data: emptySummary });
+    mockApi(emptySummary);
 
     renderWithLanguage(<DashboardPage />);
 
@@ -75,9 +92,10 @@ describe('DashboardPage', () => {
   });
 
   test('changes month and reloads dashboard data', async () => {
-    api.get
-      .mockResolvedValueOnce({ data: { ...emptySummary, totalIncome: 1000, totalExpenses: 500, balance: 500 } })
-      .mockResolvedValueOnce({ data: { ...emptySummary, totalIncome: 2000, totalExpenses: 800, balance: 1200 } });
+    mockApi(
+      { ...emptySummary, totalIncome: 1000, totalExpenses: 500, balance: 500 },
+      { ...emptySummary, totalIncome: 2000, totalExpenses: 800, balance: 1200 },
+    );
 
     renderWithLanguage(<DashboardPage />);
 
@@ -88,7 +106,7 @@ describe('DashboardPage', () => {
     });
 
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledTimes(2);
+      expect(summaryCalls()).toHaveLength(2);
     });
 
     expect(api.get).toHaveBeenLastCalledWith('/transaction/summary', {
@@ -101,11 +119,58 @@ describe('DashboardPage', () => {
   });
 
   test('shows an error message when the API cannot be reached', async () => {
-    api.get.mockRejectedValue(new Error('Network error'));
+    mockApi(new Error('Network error'));
 
     renderWithLanguage(<DashboardPage />);
 
     expect(await screen.findByText('Budget dashboard')).toBeInTheDocument();
     expect(screen.getByText(/Não foi possível contactar o servidor/)).toBeInTheDocument();
+  });
+
+  test('keeps every category in the filter after one is selected', async () => {
+    mockApi(
+      { ...emptySummary, byCategory: [{ category: 'Food', total: -40 }, { category: 'Transport', total: -20 }] },
+      { ...emptySummary, byCategory: [{ category: 'Food', total: -40 }] },
+    );
+
+    renderWithLanguage(<DashboardPage />);
+
+    expect(await screen.findByRole('option', { name: 'Salary' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Food' } });
+
+    await waitFor(() => {
+      expect(summaryCalls()).toHaveLength(2);
+    });
+    expect(screen.getByRole('option', { name: 'Transport' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Salary' })).toBeInTheDocument();
+    expect(api.get).toHaveBeenLastCalledWith('/transaction/summary', {
+      params: { month: expect.any(String), category: 'Food' },
+    });
+  });
+
+  test('clears a previous error once the data loads', async () => {
+    mockApi(new Error('Network error'), emptySummary);
+
+    renderWithLanguage(<DashboardPage />);
+
+    expect(await screen.findByText(/Não foi possível contactar o servidor/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } });
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Não foi possível contactar o servidor/)).not.toBeInTheDocument();
+    });
+  });
+
+  test('still works when categories cannot be loaded', async () => {
+    api.get.mockImplementation((url) => (url === '/category'
+      ? Promise.reject(new Error('Network error'))
+      : Promise.resolve({ data: emptySummary })));
+
+    renderWithLanguage(<DashboardPage />);
+
+    expect(await screen.findByText('No data yet.')).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });

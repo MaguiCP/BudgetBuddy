@@ -7,7 +7,7 @@ const normalizeTransactionsForUser = (transactions, userId) => {
 
 const getAllTransactions = (req, res) => {
   try {
-    const { page = 1, limit = 10, sort = 'date', month, category, type } = req.query;
+    const { page = 1, limit = 10, sort = 'date', order = 'asc', month, category, type } = req.query;
     let userTransactions = normalizeTransactionsForUser(getTransactions(), req.user.id);
 
     if (month) {
@@ -28,23 +28,25 @@ const getAllTransactions = (req, res) => {
       userTransactions = userTransactions.filter((transaction) => transaction.type === type);
     }
 
+    const direction = order === 'desc' ? -1 : 1;
     const sortedTransactions = [...userTransactions].sort((a, b) => {
       if (sort === 'date') {
-        return new Date(a.date) - new Date(b.date);
+        return direction * (new Date(a.date) - new Date(b.date));
       }
       if (sort === 'amount') {
-        return a.amount - b.amount;
+        return direction * (a.amount - b.amount);
       }
       return 0;
     });
 
-    const safeLimit = Number(limit) > 0 ? Number(limit) : 10;
-    const startIndex = (Number(page) - 1) * safeLimit;
+    const safeLimit = Number(limit) > 0 ? Math.min(Number(limit), 100) : 10;
+    const safePage = Number.isInteger(Number(page)) && Number(page) > 0 ? Number(page) : 1;
+    const startIndex = (safePage - 1) * safeLimit;
     const endIndex = startIndex + safeLimit;
     const paginatedTransactions = sortedTransactions.slice(startIndex, endIndex);
 
     return res.status(200).json({
-      page: Number(page),
+      page: safePage,
       limit: safeLimit,
       totalTransactions: userTransactions.length,
       totalPages: Math.max(1, Math.ceil(userTransactions.length / safeLimit)),

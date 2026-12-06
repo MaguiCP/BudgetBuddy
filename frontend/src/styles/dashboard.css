@@ -331,6 +331,19 @@
   gap: 12px;
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.link-button:disabled {
+  color: #b5b9c9;
+  cursor: default;
+}
+
 .positive {
   color: #129c63;
   font-weight: 700;

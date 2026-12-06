@@ -30,9 +30,9 @@ const categories = [
 ];
 
 // The page loads transactions and categories together, so mock both per fetch.
-const mockFetch = (transactions, categoryList = categories) => {
+const mockFetch = (transactions, categoryList = categories, totalPages = 1) => {
   api.get.mockImplementation((url) => Promise.resolve(
-    url === '/category' ? { data: categoryList } : { data: { transactions } },
+    url === '/category' ? { data: categoryList } : { data: { transactions, totalPages } },
   ));
 };
 
@@ -61,7 +61,9 @@ describe('TransactionsPage', () => {
     expect(form().getByRole('option', { name: 'Food' })).toBeInTheDocument();
     expect(form().getByRole('option', { name: 'Salary' })).toBeInTheDocument();
 
-    expect(api.get).toHaveBeenCalledWith('/transaction', { params: { month: '', category: '', type: '' } });
+    expect(api.get).toHaveBeenCalledWith('/transaction', {
+      params: { month: '', category: '', type: '', sort: 'date', order: 'desc', page: 1, limit: 20 },
+    });
     expect(api.get).toHaveBeenCalledWith('/category');
   });
 
@@ -137,7 +139,9 @@ describe('TransactionsPage', () => {
     fireEvent.change(screen.getByLabelText('Type', { selector: '#filter-type' }), { target: { value: 'income' } });
 
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledWith('/transaction', { params: { month: '', category: '', type: 'income' } });
+      expect(api.get).toHaveBeenCalledWith('/transaction', {
+        params: { month: '', category: '', type: 'income', sort: 'date', order: 'desc', page: 1, limit: 20 },
+      });
     });
   });
 
@@ -201,5 +205,66 @@ describe('TransactionsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Unable to delete transaction.')).toBeInTheDocument();
+  });
+
+  test('pages through transactions', async () => {
+    api.get.mockImplementation((url, config) => {
+      if (url === '/category') return Promise.resolve({ data: categories });
+      const page = config.params.page;
+      return Promise.resolve({
+        data: { transactions: [{ ...supermarket, id: page, description: `Item on page ${page}` }], totalPages: 2 },
+      });
+    });
+
+    renderWithLanguage(<TransactionsPage />);
+
+    expect(await screen.findByText('Item on page 1')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 / 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(await screen.findByText('Item on page 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(await screen.findByText('Item on page 1')).toBeInTheDocument();
+  });
+
+  test('hides the pager when everything fits on one page', async () => {
+    mockFetch([supermarket]);
+
+    renderWithLanguage(<TransactionsPage />);
+
+    await screen.findByText('Supermarket');
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+  });
+
+  test('goes back a page when the last item of a page is deleted', async () => {
+    let deleted = false;
+    api.get.mockImplementation((url, config) => {
+      if (url === '/category') return Promise.resolve({ data: categories });
+      const { page } = config.params;
+      if (page === 2 && !deleted) {
+        return Promise.resolve({ data: { transactions: [{ ...supermarket, id: 9, description: 'Last one' }], totalPages: 2 } });
+      }
+      if (page === 2) return Promise.resolve({ data: { transactions: [], totalPages: 1 } });
+      return Promise.resolve({ data: { transactions: [{ ...supermarket, description: 'First page item' }], totalPages: deleted ? 1 : 2 } });
+    });
+    api.delete.mockImplementation(() => {
+      deleted = true;
+      return Promise.resolve({});
+    });
+
+    renderWithLanguage(<TransactionsPage />);
+
+    await screen.findByText('First page item');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Last one');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('First page item')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
   });
 });

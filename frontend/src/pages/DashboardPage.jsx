@@ -22,6 +22,15 @@ function DashboardPage() {
   const [error, setError] = useState('');
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [category, setCategory] = useState('');
+  const [categories, setCategories] = useState([]);
+
+  // The filter lists every category of the user, not only those in the current
+  // result, so picking one category does not hide the others.
+  useEffect(() => {
+    api.get('/category')
+      .then((response) => setCategories(response.data || []))
+      .catch(() => setCategories([]));
+  }, []);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -31,6 +40,7 @@ function DashboardPage() {
         });
 
         setDashboard(response.data);
+        setError('');
       } catch (error) {
         setError(getApiErrorMessage(error, 'Não foi possível carregar o dashboard.'));
       } finally {
@@ -64,8 +74,8 @@ function DashboardPage() {
           <label htmlFor="dashboard-category">{t('category')}</label>
           <select id="dashboard-category" value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">{t('allCategories')}</option>
-            {dashboard.byCategory.map((item) => (
-              <option key={item.category} value={item.category}>{item.category}</option>
+            {categories.map((item) => (
+              <option key={item.id} value={item.name}>{item.name}</option>
             ))}
           </select>
         </div>

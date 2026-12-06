@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { AUTH_EXPIRED_EVENT } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -35,6 +36,12 @@ export const AuthProvider = ({ children }) => {
       return undefined;
     }
   }, [token]);
+
+  useEffect(() => {
+    const logout = () => setToken('');
+    window.addEventListener(AUTH_EXPIRED_EVENT, logout);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, logout);
+  }, []);
 
   const value = useMemo(() => ({ token, setToken }), [token]);
 

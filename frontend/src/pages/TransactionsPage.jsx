@@ -23,6 +23,8 @@ const defaultFilters = {
   type: '',
 };
 
+const PAGE_SIZE = 20;
+
 function TransactionsPage() {
   const { t } = useLanguage();
   const [transactions, setTransactions] = useState([]);
@@ -32,15 +34,30 @@ function TransactionsPage() {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchData = async (activeFilters = filters) => {
+  const fetchData = async (activeFilters = filters, activePage = page) => {
     try {
       const [transactionsResponse, categoriesResponse] = await Promise.all([
-        api.get('/transaction', { params: activeFilters }),
+        api.get('/transaction', {
+          params: { ...activeFilters, sort: 'date', order: 'desc', page: activePage, limit: PAGE_SIZE },
+        }),
         api.get('/category'),
       ]);
 
-      setTransactions(transactionsResponse.data.transactions || transactionsResponse.data || []);
+      const { transactions: pageItems = [], totalPages: pages = 1 } = transactionsResponse.data;
+
+      // Deleting the last item of the last page leaves it empty: step back one page.
+      if (pageItems.length === 0 && activePage > 1) {
+        setPage(activePage - 1);
+        await fetchData(activeFilters, activePage - 1);
+        return;
+      }
+
+      setTransactions(pageItems);
+      setTotalPages(pages);
+      setPage(activePage);
       setCategories(categoriesResponse.data || []);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Não foi possível carregar as transações.'));
@@ -62,7 +79,7 @@ function TransactionsPage() {
     const { name, value } = event.target;
     const nextFilters = { ...filters, [name]: value };
     setFilters(nextFilters);
-    fetchData(nextFilters);
+    fetchData(nextFilters, 1);
   };
 
   const startEditing = (transaction) => {
@@ -141,7 +158,7 @@ function TransactionsPage() {
           <h2>{t('filterTransactions')}</h2>
           <button type="button" className="link-button neutral" onClick={() => {
             setFilters(defaultFilters);
-            fetchData(defaultFilters);
+            fetchData(defaultFilters, 1);
           }}>
             {t('clearFilters')}
           </button>
@@ -270,6 +287,17 @@ function TransactionsPage() {
               ))
             )}
           </ul>
+          {totalPages > 1 && (
+            <nav className="pagination" aria-label={t('page')}>
+              <button type="button" className="link-button neutral" onClick={() => fetchData(filters, page - 1)} disabled={page <= 1}>
+                {t('previousPage')}
+              </button>
+              <span>{t('page')} {page} / {totalPages}</span>
+              <button type="button" className="link-button neutral" onClick={() => fetchData(filters, page + 1)} disabled={page >= totalPages}>
+                {t('nextPage')}
+              </button>
+            </nav>
+          )}
         </section>
       </div>
     </div>
