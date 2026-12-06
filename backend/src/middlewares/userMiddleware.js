@@ -6,12 +6,12 @@ const userMiddleware = (req, res, next) => {
   const token = req.headers['authorization']?.split(' ')[1];
 
   if (!token) {
-    return res.status(401).json({ message: 'No token provided.' });
+    return res.status(401).json({ error: 'No token provided.' });
   }
 
   jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] }, (err, decoded) => {
     if (err) {
-      return res.status(401).json({ message: 'Unauthorized.' });
+      return res.status(401).json({ error: 'Unauthorized.' });
     }
 
     // The token alone is not enough: the account must still exist, and its
@@ -19,7 +19,7 @@ const userMiddleware = (req, res, next) => {
     const user = findUserById(decoded.id);
 
     if (!user) {
-      return res.status(401).json({ message: 'Unauthorized.' });
+      return res.status(401).json({ error: 'Unauthorized.' });
     }
 
     req.user = { id: user.id, username: user.username, role: user.role };

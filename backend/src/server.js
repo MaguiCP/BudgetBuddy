@@ -9,6 +9,7 @@ import budgetRoutes from './routes/budgetRoutes.js';
 import savingsGoalRoutes from './routes/savingsGoalRoutes.js';
 import recurringTransactionRoutes from './routes/recurringTransactionRoutes.js';
 import { staticLimiter } from './middlewares/rateLimiters.js';
+import { errorHandler } from './middlewares/errorHandler.js';
 
 dotenv.config();
 
@@ -37,6 +38,9 @@ app.use('/api/recurring-transaction', recurringTransactionRoutes);
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found.' });
 });
+
+// Turns errors thrown by any API route into a JSON response with the right status.
+app.use('/api', errorHandler);
 
 // Frontend: static assets are not rate limited; the page fallback is.
 app.use(express.static(frontendDistPath));
