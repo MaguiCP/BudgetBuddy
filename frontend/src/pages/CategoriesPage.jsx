@@ -102,7 +102,7 @@ function CategoriesPage() {
           <h2>{editingId ? t('editCategory') : t('createCategory')}</h2>
           <form onSubmit={handleSubmit} className="stack-form">
             <div className="form-group">
-              <label htmlFor="name">{t('username')}</label>
+              <label htmlFor="name">{t('name')}</label>
               <input
                 id="name"
                 name="name"
