@@ -1,65 +1,84 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, test, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, describe, test, expect, vi } from 'vitest';
 
 import App from './App';
+import api from './services/api';
 
-vi.mock('./services/api', () => ({
+vi.mock('./services/api', async (importOriginal) => ({
+  ...(await importOriginal()),
   default: {
-    get: vi.fn((url) => {
-      if (url.includes('/transaction/summary')) {
-        return Promise.resolve({
-          data: {
-            totalIncome: 0,
-            totalExpenses: 0,
-            balance: 0,
-            byCategory: [],
-            recentTransactions: [],
-          },
-        });
-      }
-
-      if (url.includes('/transaction')) {
-        return Promise.resolve({
-          data: {
-            transactions: [],
-            totalTransactions: 0,
-            totalPages: 1,
-            page: 1,
-            limit: 10,
-          },
-        });
-      }
-
-      if (url.includes('/category')) {
-        return Promise.resolve({
-          data: [],
-        });
-      }
-
-      return Promise.resolve({
-        data: {},
-      });
-    }),
+    get: vi.fn(() => new Promise(() => {})),
+    post: vi.fn(),
   },
 }));
 
-beforeEach(() => {
-  window.localStorage.clear();
-});
+const loginWithValidToken = () => {
+  const tokenPayload = window.btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }));
+  window.localStorage.setItem('token', `header.${tokenPayload}.signature`);
+};
 
-test('renders the BudgetBuddy app shell and authenticated nav', async () => {
-  window.localStorage.setItem('token', 'test-token');
+describe('App', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    window.history.pushState({}, '', '/');
+  });
 
-  render(<App />);
+  test('renders the authenticated shell and navigation', () => {
+    loginWithValidToken();
+    window.localStorage.setItem('language', 'en');
 
-  expect(screen.getByText(/BudgetBuddy/i)).toBeInTheDocument();
-  expect(screen.getAllByText(/Dashboard/i).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/Transactions/i).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/Categories/i).length).toBeGreaterThan(0);
-  expect(screen.getByText(/Logout/i)).toBeInTheDocument();
+    render(<App />);
 
-  // Wait for DashboardPage's asynchronous effects/state updates.
-  await screen.findByText(/Total Income|Income/i);
+    expect(screen.getAllByText('BudgetBuddy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Transactions').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Categories').length).toBeGreaterThan(0);
+    expect(screen.getByText('Log out')).toBeInTheDocument();
+    expect(screen.getByText('Loading dashboard...')).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/transaction/summary', expect.any(Object));
+  });
 
-  window.localStorage.clear();
+  test('opens the mobile menu, switches language and logs out', () => {
+    loginWithValidToken();
+    window.localStorage.setItem('language', 'en');
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const mobileNav = screen.getByRole('navigation', { name: 'Mobile account navigation' });
+    expect(mobileNav).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Português' })[0]);
+    expect(screen.getAllByText('Transações').length).toBeGreaterThan(0);
+    expect(document.documentElement.lang).toBe('pt');
+
+    fireEvent.click(screen.getAllByRole('link', { name: 'Transações' })[1]);
+    expect(screen.queryByRole('navigation', { name: 'Mobile account navigation' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Terminar sessão' })[1]);
+
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('token')).toBeNull();
+  });
+
+  test('redirects visitors to the login page and offers registration', () => {
+    window.localStorage.setItem('language', 'en');
+
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Português' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Criar conta' }));
+
+    expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument();
+  });
+
+  test('redirects visitors away from private pages', () => {
+    window.history.pushState({}, '', '/budgets');
+
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+  });
 });

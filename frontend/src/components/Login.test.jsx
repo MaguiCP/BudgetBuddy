@@ -6,7 +6,8 @@ import Login from './Login';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
-vi.mock('../services/api', () => ({
+vi.mock('../services/api', async (importOriginal) => ({
+  ...(await importOriginal()),
   default: {
     post: vi.fn(),
   },
@@ -138,7 +139,7 @@ describe('Login', () => {
     fireEvent.click(screen.getByRole('button', { name: /login/i }));
 
     expect(
-      await screen.findByText('An unexpected error occurred.')
+      await screen.findByText(/Não foi possível contactar o servidor/)
     ).toBeInTheDocument();
   });
 });

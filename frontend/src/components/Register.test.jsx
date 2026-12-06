@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import Register from './Register';
 import api from '../services/api';
 
-vi.mock('../services/api', () => ({
+vi.mock('../services/api', async (importOriginal) => ({
+  ...(await importOriginal()),
   default: {
     post: vi.fn(),
   },
@@ -139,7 +140,7 @@ describe('Register', () => {
     fireEvent.click(screen.getByRole('button', { name: /register/i }));
 
     expect(
-      await screen.findByText('An unexpected error occurred.')
+      await screen.findByText(/Não foi possível contactar o servidor/)
     ).toBeInTheDocument();
   });
 });
