@@ -423,4 +423,14 @@ describe('Transaction API', () => {
     expect(outOfBounds.body.page).toBe(1);
     expect(outOfBounds.body.limit).toBe(100);
   });
+
+  it('ignores unknown sort names instead of calling them', async () => {
+    const response = await request(server)
+      .get('/api/transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .query({ sort: 'constructor' });
+
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body.transactions)).toBe(true);
+  });
 });

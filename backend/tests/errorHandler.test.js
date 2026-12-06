@@ -50,6 +50,17 @@ describe('errorHandler', () => {
     consoleError.mockRestore();
   });
 
+  it('leaves responses that already started to Express', () => {
+    const res = { ...mockResponse(), headersSent: true };
+    const next = jest.fn();
+    const error = new Error('stream broke');
+
+    errorHandler(error, {}, res, next);
+
+    expect(next).toHaveBeenCalledWith(error);
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
   it('passes errors from async handlers to next', async () => {
     const failure = new NotFoundError();
     const next = jest.fn();

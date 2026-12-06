@@ -6,8 +6,13 @@ export const asyncHandler = (handler) => (req, res, next) => {
   Promise.resolve(handler(req, res, next)).catch(next);
 };
 
-// eslint-disable-next-line no-unused-vars -- Express needs all four arguments to treat this as an error handler.
+// Express recognises an error handler by its four arguments.
 export const errorHandler = (err, req, res, next) => {
+  // A response that already started cannot be changed: let Express close it.
+  if (res.headersSent) {
+    return next(err);
+  }
+
   if (err instanceof AppError) {
     return res.status(err.status).json({ error: err.message });
   }

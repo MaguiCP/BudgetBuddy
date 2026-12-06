@@ -42,10 +42,10 @@ export const listTransactions = (userId, query = {}) => {
   const filtered = applyFilters(forUser(userId), query);
 
   const direction = order === 'desc' ? -1 : 1;
-  const compare = {
-    date: (a, b) => new Date(a.date) - new Date(b.date),
-    amount: (a, b) => a.amount - b.amount,
-  }[sort];
+  // `sort` comes from the URL, so only the two known names are accepted.
+  let compare = null;
+  if (sort === 'date') compare = (a, b) => new Date(a.date) - new Date(b.date);
+  if (sort === 'amount') compare = (a, b) => a.amount - b.amount;
   const sorted = compare ? [...filtered].sort((a, b) => direction * compare(a, b)) : filtered;
 
   const safeLimit = Number(limit) > 0 ? Math.min(Number(limit), MAX_LIMIT) : DEFAULT_LIMIT;
