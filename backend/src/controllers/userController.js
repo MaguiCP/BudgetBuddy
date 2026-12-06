@@ -1,90 +1,49 @@
+import { asyncHandler } from '../middlewares/errorHandler.js';
 import {
-  registerUser as registerUserService,
-  loginUser as loginUserService,
-  getUserById,
-  getAllUsersService,
-  updateUserDetails as updateUserService,
   deleteUserById,
+  getAllUsersService,
+  getUserById,
+  loginUser as loginUserService,
+  registerUser as registerUserService,
   updateOwnProfile,
+  updateUserDetails as updateUserService,
 } from '../services/userService.js';
 
-const registerUser = async (req, res) => {
-  try {
-    const user = await registerUserService(req.body);
-    return res.status(201).json({ message: 'User registered successfully!', user });
-  } catch (error) {
-    const status = error.message === 'Username already exists.' ? 409 : 400;
-    return res.status(status).json({ error: error.message });
-  }
+export const registerUser = asyncHandler(async (req, res) => {
+  const user = await registerUserService(req.body);
+  res.status(201).json({ message: 'User registered successfully!', user });
+});
+
+export const loginUser = asyncHandler(async (req, res) => {
+  const token = await loginUserService(req.body);
+  res.status(200).json({ token });
+});
+
+export const getAllUsers = (req, res) => {
+  res.status(200).json(getAllUsersService());
 };
 
-const loginUser = async (req, res) => {
-  try {
-    const token = await loginUserService(req.body);
-    return res.status(200).json({ token });
-  } catch (error) {
-    const status = error.message === 'Invalid credentials.' ? 401 : 400;
-    return res.status(status).json({ error: error.message });
-  }
-};
+export const getUser = asyncHandler(async (req, res) => {
+  const user = await getUserById(req.params);
+  res.status(200).json({ user });
+});
 
-const updateUserDetails = async (req, res) => {
-  try {
-    const user = await updateUserService(req.params, req.body);
-    return res.status(200).json({ message: 'User updated successfully!', user });
-  } catch (error) {
-    const status = error.message === 'User not found.' ? 404 : error.message === 'Username already exists.' ? 409 : 400;
-    return res.status(status).json({ error: error.message });
-  }
-};
+export const updateUserDetails = asyncHandler(async (req, res) => {
+  const user = await updateUserService(req.params, req.body);
+  res.status(200).json({ message: 'User updated successfully!', user });
+});
 
-const getAllUsers = async (req, res) => {
-  try {
-    const users = await getAllUsersService();
-    return res.status(200).json(users);
-  } catch (error) {
-    return res.status(400).json({ error: error.message });
-  }
-};
+export const deleteUser = asyncHandler(async (req, res) => {
+  await deleteUserById(req.params);
+  res.status(200).json({ message: 'User deleted successfully!' });
+});
 
-const deleteUser = async (req, res) => {
-  try {
-    await deleteUserById(req.params);
-    return res.status(200).json({ message: 'User deleted successfully!' });
-  } catch (error) {
-    const status = error.message === 'User not found.' ? 404 : 400;
-    return res.status(status).json({ error: error.message });
-  }
-};
+export const getOwnProfile = asyncHandler(async (req, res) => {
+  const user = await getUserById({ id: req.user.id });
+  res.status(200).json({ user });
+});
 
-const getUser = async (req, res) => {
-  try {
-    const user = await getUserById(req.params);
-    return res.status(200).json({ user });
-  } catch (error) {
-    const status = error.message === 'User not found.' ? 404 : 400;
-    return res.status(status).json({ error: error.message });
-  }
-};
-
-const getOwnProfile = async (req, res) => {
-  try {
-    const user = await getUserById({ id: req.user.id });
-    return res.status(200).json({ user });
-  } catch (error) {
-    const status = error.message === 'User not found.' ? 404 : 400;
-    return res.status(status).json({ error: error.message });
-  }
-};
-
-const updateOwnProfileController = async (req, res) => {
-  try {
-    const result = await updateOwnProfile(req.user.id, req.body);
-    return res.status(200).json({ message: 'Profile updated successfully!', ...result });
-  } catch (error) {
-    const status = error.message === 'User not found.' ? 404 : error.message === 'Username already exists.' ? 409 : 400;
-    return res.status(status).json({ error: error.message });
-  }
-};
-
-export { registerUser, loginUser, updateUserDetails, getAllUsers, deleteUser, getUser, getOwnProfile, updateOwnProfileController };
+export const updateOwnProfileController = asyncHandler(async (req, res) => {
+  const result = await updateOwnProfile(req.user.id, req.body);
+  res.status(200).json({ message: 'Profile updated successfully!', ...result });
+});

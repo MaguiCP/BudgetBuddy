@@ -1,3 +1,4 @@
+import { BadRequestError, NotFoundError } from '../errors.js';
 import RecurringTransaction from '../models/RecurringTransaction.js';
 import {
   addRecurringTransaction,
@@ -6,7 +7,7 @@ import {
   getRecurringTransactions,
   updateRecurringTransaction,
 } from '../repositories/recurringTransactionRepository.js';
-import { addTransaction } from '../models/Transaction.js';
+import { addTransaction } from '../repositories/transactionRepository.js';
 import { nextId } from '../utils/id.js';
 import {
   validateRecurringTransaction,
@@ -57,7 +58,7 @@ export const getUserRecurringTransactions = (userId) => getRecurringTransactions
 
 export const updateRecurringTransactionById = async (idData, data, userId) => {
   const { id } = await validateRecurringTransactionId(idData);
-  if (!forUser(id, userId)) throw new Error('Recurring transaction not found.');
+  if (!forUser(id, userId)) throw new NotFoundError('Recurring transaction not found.');
   const validated = await validateRecurringTransactionUpdate(data);
   const changes = validated.nextDate
     ? { ...validated, anchorDay: new Date(validated.nextDate).getUTCDate() }
@@ -67,14 +68,14 @@ export const updateRecurringTransactionById = async (idData, data, userId) => {
 
 export const deleteRecurringTransactionById = async (idData, userId) => {
   const { id } = await validateRecurringTransactionId(idData);
-  if (!forUser(id, userId) || !deleteRecurringTransaction(id)) throw new Error('Recurring transaction not found.');
+  if (!forUser(id, userId) || !deleteRecurringTransaction(id)) throw new NotFoundError('Recurring transaction not found.');
 };
 
 export const generateRecurringTransactionById = async (idData, userId) => {
   const { id } = await validateRecurringTransactionId(idData);
   const recurring = forUser(id, userId);
-  if (!recurring) throw new Error('Recurring transaction not found.');
-  if (!recurring.active) throw new Error('Recurring transaction is inactive.');
+  if (!recurring) throw new NotFoundError('Recurring transaction not found.');
+  if (!recurring.active) throw new BadRequestError('Recurring transaction is inactive.');
 
   const amount = recurring.type === 'expense' ? -Math.abs(recurring.amount) : Math.abs(recurring.amount);
   const transaction = {

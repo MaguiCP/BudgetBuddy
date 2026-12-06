@@ -1,3 +1,4 @@
+import { ConflictError, NotFoundError } from '../errors.js';
 import Budget from '../models/Budget.js';
 import {
   addBudget,
@@ -20,7 +21,7 @@ export const createBudget = async (data, userId) => {
   );
 
   if (duplicate) {
-    throw new Error('A budget already exists for this category and month.');
+    throw new ConflictError('A budget already exists for this category and month.');
   }
 
   return addBudget(new Budget(validated.month, validated.category, validated.amount, userId));
@@ -35,7 +36,7 @@ export const updateBudgetById = async (idData, data, userId) => {
   const existing = findForUser(id, userId);
 
   if (!existing) {
-    throw new Error('Budget not found.');
+    throw new NotFoundError('Budget not found.');
   }
 
   const validated = await validateBudget(data);
@@ -44,7 +45,7 @@ export const updateBudgetById = async (idData, data, userId) => {
   );
 
   if (duplicate) {
-    throw new Error('A budget already exists for this category and month.');
+    throw new ConflictError('A budget already exists for this category and month.');
   }
 
   return updateBudget(id, { ...existing, ...validated });
@@ -54,6 +55,6 @@ export const deleteBudgetById = async (idData, userId) => {
   const { id } = await validateBudgetId(idData);
 
   if (!findForUser(id, userId) || !deleteBudget(id)) {
-    throw new Error('Budget not found.');
+    throw new NotFoundError('Budget not found.');
   }
 };

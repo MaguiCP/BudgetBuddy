@@ -1,3 +1,4 @@
+import { ConflictError, NotFoundError } from '../errors.js';
 import Category from '../models/Category.js';
 import {
   addCategory,
@@ -15,7 +16,7 @@ export const createCategory = async (categoryData, userId) => {
   );
 
   if (existingCategory) {
-    throw new Error('Category already exists.');
+    throw new ConflictError('Category already exists.');
   }
 
   const newCategory = new Category(validatedCategory.name, validatedCategory.type, userId);
@@ -32,7 +33,7 @@ export const getCategoryById = async (idData, userId) => {
   const category = findCategoryById(id);
 
   if (!category || category.userId !== userId) {
-    throw new Error('Category not found.');
+    throw new NotFoundError('Category not found.');
   }
 
   return category;
@@ -43,20 +44,11 @@ export const updateCategoryById = async (idData, categoryData, userId) => {
   const existingCategory = findCategoryById(id);
 
   if (!existingCategory || existingCategory.userId !== userId) {
-    throw new Error('Category not found.');
+    throw new NotFoundError('Category not found.');
   }
 
   const validatedCategory = await validateCategory(categoryData);
-  const updatedCategory = updateCategory(id, {
-    ...existingCategory,
-    ...validatedCategory,
-  });
-
-  if (!updatedCategory) {
-    throw new Error('Error updating category.');
-  }
-
-  return updatedCategory;
+  return updateCategory(id, validatedCategory);
 };
 
 export const deleteCategoryById = async (idData, userId) => {
@@ -64,14 +56,8 @@ export const deleteCategoryById = async (idData, userId) => {
   const category = findCategoryById(id);
 
   if (!category || category.userId !== userId) {
-    throw new Error('Category not found.');
+    throw new NotFoundError('Category not found.');
   }
 
-  const deleted = deleteCategory(id);
-
-  if (!deleted) {
-    throw new Error('Error deleting category.');
-  }
-
-  return true;
+  deleteCategory(id);
 };

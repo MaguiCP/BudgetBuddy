@@ -176,7 +176,7 @@ describe('Transaction API', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(response.status).toBe(404);
-    expect(response.body.message).toBe('Transaction not found.');
+    expect(response.body.error).toBe('Transaction not found.');
   });
 
   it('should update a transaction', async () => {
@@ -206,7 +206,7 @@ describe('Transaction API', () => {
       });
 
     expect(response.status).toBe(404);
-    expect(response.body.message).toBe('Transaction not found.');
+    expect(response.body.error).toBe('Transaction not found.');
   });
 
   it('should reject invalid transaction id when updating', async () => {
@@ -266,7 +266,7 @@ describe('Transaction API', () => {
       .set('Authorization', `Bearer ${token}`);
 
     expect(response.status).toBe(404);
-    expect(response.body.message).toBe('Transaction not found.');
+    expect(response.body.error).toBe('Transaction not found.');
   });
 
   it('should reject transaction deletion without authentication', async () => {
@@ -278,26 +278,27 @@ describe('Transaction API', () => {
 
   it('should get filtered transactions by type', async () => {
     const response = await request(server)
-      .get('/api/transaction/category')
+      .get('/api/transaction')
       .set('Authorization', `Bearer ${token}`)
       .query({
         type: 'income',
       });
 
     expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
+    expect(response.body.transactions.length).toBeGreaterThan(0);
+    response.body.transactions.forEach((transaction) => expect(transaction.type).toBe('income'));
   });
 
-  it('should get filtered transactions by category', async () => {
+  it('should get filtered transactions by category, ignoring case', async () => {
     const response = await request(server)
-      .get('/api/transaction/category')
+      .get('/api/transaction')
       .set('Authorization', `Bearer ${token}`)
       .query({
-        category: 'salary',
+        category: 'SALARY',
       });
 
     expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
+    response.body.transactions.forEach((transaction) => expect(transaction.category.toLowerCase()).toBe('salary'));
   });
 
   it('should get transaction summary', async () => {
