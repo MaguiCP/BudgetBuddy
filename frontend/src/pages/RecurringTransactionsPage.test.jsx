@@ -1,8 +1,9 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
 import RecurringTransactionsPage from './RecurringTransactionsPage';
 import api from '../services/api';
+import { renderWithLanguage, eur } from '../test/utils';
 
 vi.mock('../services/api', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -38,24 +39,34 @@ describe('RecurringTransactionsPage', () => {
   test('shows loading state while data is loading', () => {
     api.get.mockReturnValue(new Promise(() => {}));
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
 
-    expect(screen.getByText('Loading recurring transactions...')).toBeInTheDocument();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
 
   test('shows the empty state', async () => {
     mockFetch([]);
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
 
     expect(await screen.findByText('No recurring transactions yet.')).toBeInTheDocument();
+  });
+
+  test('shows texts, amounts and dates in Portuguese', async () => {
+    mockFetch([rent]);
+
+    renderWithLanguage(<RecurringTransactionsPage />, 'pt');
+
+    expect(await screen.findByRole('heading', { name: 'Transações recorrentes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gerar agora' })).toBeInTheDocument();
+    expect(screen.getByText((text) => text.includes(eur(700, 'pt-PT')) && text.includes('01/10/2026'))).toBeInTheDocument();
   });
 
   test('creates a recurring transaction', async () => {
     mockFetch([]);
     api.post.mockResolvedValue({});
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
     await screen.findByText('No recurring transactions yet.');
 
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Gym' } });
@@ -79,7 +90,7 @@ describe('RecurringTransactionsPage', () => {
     mockFetch([rent]);
     api.put.mockResolvedValue({});
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
     await screen.findByText('Rent');
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -106,7 +117,7 @@ describe('RecurringTransactionsPage', () => {
     mockFetch([rent]);
     api.post.mockResolvedValue({});
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
     await screen.findByText('Rent');
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate now' }));
@@ -120,7 +131,7 @@ describe('RecurringTransactionsPage', () => {
     mockFetch([rent]);
     api.delete.mockResolvedValue({});
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
     await screen.findByText('Rent');
 
     window.confirm.mockReturnValueOnce(false);
@@ -136,7 +147,7 @@ describe('RecurringTransactionsPage', () => {
   test('shows API errors when an action fails', async () => {
     api.get.mockRejectedValueOnce({ response: { data: { error: 'Unable to load.' } } });
 
-    const { unmount } = render(<RecurringTransactionsPage />);
+    const { unmount } = renderWithLanguage(<RecurringTransactionsPage />);
     expect(await screen.findByText('Unable to load.')).toBeInTheDocument();
     unmount();
 
@@ -144,7 +155,7 @@ describe('RecurringTransactionsPage', () => {
     api.post.mockRejectedValue({ response: { data: { error: 'Action failed.' } } });
     api.delete.mockRejectedValue({ response: { data: { error: 'Delete failed.' } } });
 
-    render(<RecurringTransactionsPage />);
+    renderWithLanguage(<RecurringTransactionsPage />);
     await screen.findByText('Rent');
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate now' }));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import '../styles/login.css';
 
@@ -9,6 +10,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { t, errorMessage } = useLanguage();
   const { setToken } = useAuth();
 
   const handleSubmit = async (event) => {
@@ -23,17 +25,17 @@ function Login() {
       setToken(response.data.token);
       navigate("/dashboard");
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível iniciar sessão. Verifica os dados e tenta novamente.'));
+      setError(errorMessage(err, 'errorLogin'));
     }
   };
 
   return (
     <div className="login-container">
-      <h2>Login</h2>
+      <h2>{t('login')}</h2>
       {error && <p className="error-message">{error}</p>}
       <form onSubmit={handleSubmit} className="login-form">
         <div className="form-group">
-          <label htmlFor="username">Username:</label>
+          <label htmlFor="username">{t('username')}</label>
           <input
             id="username"
             type="text"
@@ -43,7 +45,7 @@ function Login() {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="password">Password:</label>
+          <label htmlFor="password">{t('password')}</label>
           <input
             id="password"
             type="password"
@@ -53,7 +55,7 @@ function Login() {
           />
         </div>
         <button type="submit" className="login-button">
-          Login
+          {t('login')}
         </button>
       </form>
     </div>

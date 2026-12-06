@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 
 const defaultForm = () => ({
@@ -8,7 +8,7 @@ const defaultForm = () => ({
 });
 
 function CategoriesPage() {
-  const { t } = useLanguage();
+  const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(defaultForm());
   const [editingId, setEditingId] = useState(null);
@@ -20,7 +20,7 @@ function CategoriesPage() {
       const response = await api.get('/category');
       setCategories(response.data || []);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível carregar as categorias.'));
+      setError(errorMessage(err, 'errorLoad'));
     } finally {
       setLoading(false);
     }
@@ -65,12 +65,12 @@ function CategoriesPage() {
       cancelEditing();
       await fetchCategories();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível guardar a categoria.'));
+      setError(errorMessage(err, 'errorSave'));
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Tens a certeza que queres eliminar esta categoria?')) {
+    if (!window.confirm(t('confirmDelete'))) {
       return;
     }
 
@@ -78,12 +78,12 @@ function CategoriesPage() {
       await api.delete(`/category/${id}`);
       await fetchCategories();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível eliminar a categoria.'));
+      setError(errorMessage(err, 'errorDelete'));
     }
   };
 
   if (loading) {
-    return <div className="page-shell">{t('loading')} {t('categories').toLowerCase()}...</div>;
+    return <div className="page-shell">{t('loading')}</div>;
   }
 
   return (
@@ -138,11 +138,11 @@ function CategoriesPage() {
                 <li key={category.id} className="list-item-row">
                   <div>
                     <strong>{category.name}</strong>
-                    <small>{category.type}</small>
+                    <small>{t(category.type)}</small>
                   </div>
                   <div className="list-item-actions">
-                    <button type="button" className="link-button neutral" onClick={() => startEditing(category)}>Edit</button>
-                    <button type="button" className="link-button" onClick={() => handleDelete(category.id)}>Delete</button>
+                    <button type="button" className="link-button neutral" onClick={() => startEditing(category)}>{t('edit')}</button>
+                    <button type="button" className="link-button" onClick={() => handleDelete(category.id)}>{t('delete')}</button>
                   </div>
                 </li>
               ))

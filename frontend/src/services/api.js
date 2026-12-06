@@ -1,8 +1,17 @@
 import axios from 'axios';
 
-export const getApiErrorMessage = (error, fallback = 'Ocorreu um erro. Tenta novamente.') => {
+const defaultMessages = {
+  network: "Couldn't reach the server. Check that the backend is running.",
+  conflict: 'A record with these details already exists.',
+  generic: 'Something went wrong. Please try again.',
+};
+
+// Pages call this through useLanguage().errorMessage, which passes translated texts.
+export const getApiErrorMessage = (error, fallback = defaultMessages.generic, messages = {}) => {
+  const texts = { ...defaultMessages, ...messages };
+
   if (!error.response) {
-    return 'Não foi possível contactar o servidor. Confirma que o backend está ligado.';
+    return texts.network;
   }
 
   const responseData = error.response.data;
@@ -23,7 +32,7 @@ export const getApiErrorMessage = (error, fallback = 'Ocorreu um erro. Tenta nov
   }
 
   if (error.response.status === 409) {
-    return 'Já existe um registo com estes dados.';
+    return texts.conflict;
   }
 
   return fallback;

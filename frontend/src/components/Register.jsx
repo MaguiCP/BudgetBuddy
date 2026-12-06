@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 import '../styles/register.css';
 
 function Register() {
@@ -9,6 +10,7 @@ function Register() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { t, errorMessage } = useLanguage();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,17 +24,17 @@ function Register() {
 
       navigate("/login");
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível criar a conta. Verifica os dados e tenta novamente.'));
+      setError(errorMessage(err, 'errorRegister'));
     }
   };
 
   return (
     <div className="register-container">
-      <h2>Register</h2>
+      <h2>{t('register')}</h2>
       {error && <p className="error-message">{error}</p>}
       <form onSubmit={handleSubmit} className="register-form">
         <div className="form-group">
-          <label htmlFor="username">Username:</label>
+          <label htmlFor="username">{t('username')}</label>
           <input
             id="username"
             type="text"
@@ -42,7 +44,7 @@ function Register() {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="password">Password:</label>
+          <label htmlFor="password">{t('password')}</label>
           <input
             id="password"
             type="password"
@@ -52,7 +54,7 @@ function Register() {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="email">Email:</label>
+          <label htmlFor="email">{t('email')}</label>
           <input
             id="email"
             type="email"
@@ -62,7 +64,7 @@ function Register() {
           />
         </div>
         <button type="submit" className="register-button">
-          Register
+          {t('register')}
         </button>
       </form>
     </div>

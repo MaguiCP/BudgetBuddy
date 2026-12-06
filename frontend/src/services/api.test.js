@@ -4,7 +4,7 @@ import api, { AUTH_EXPIRED_EVENT, getApiErrorMessage } from './api';
 
 describe('getApiErrorMessage', () => {
   test('explains that the server cannot be reached when there is no response', () => {
-    expect(getApiErrorMessage(new Error('Network error'))).toMatch(/Não foi possível contactar o servidor/);
+    expect(getApiErrorMessage(new Error('Network error'))).toMatch(/Couldn't reach the server/);
   });
 
   test('prefers the API error field', () => {
@@ -22,12 +22,12 @@ describe('getApiErrorMessage', () => {
   });
 
   test('describes conflicts without a message', () => {
-    expect(getApiErrorMessage({ response: { status: 409, data: {} } })).toBe('Já existe um registo com estes dados.');
+    expect(getApiErrorMessage({ response: { status: 409, data: {} } })).toBe('A record with these details already exists.');
   });
 
   test('uses the given fallback otherwise', () => {
     expect(getApiErrorMessage({ response: { status: 500, data: {} } }, 'Fallback')).toBe('Fallback');
-    expect(getApiErrorMessage({ response: { status: 500 } })).toBe('Ocorreu um erro. Tenta novamente.');
+    expect(getApiErrorMessage({ response: { status: 500 } })).toBe('Something went wrong. Please try again.');
   });
 });
 

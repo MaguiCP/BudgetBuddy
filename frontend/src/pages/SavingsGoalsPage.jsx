@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
-
-const currency = (value) => new Intl.NumberFormat('pt-PT', {
-  style: 'currency',
-  currency: 'EUR',
-}).format(value || 0);
 
 const defaultForm = () => ({ name: '', targetAmount: '', currentAmount: '', deadline: '' });
 
 function SavingsGoalsPage() {
-  const { t } = useLanguage();
+  const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [goals, setGoals] = useState([]);
   const [form, setForm] = useState(defaultForm());
   const [editingId, setEditingId] = useState(null);
@@ -22,7 +17,7 @@ function SavingsGoalsPage() {
       const response = await api.get('/savings-goal');
       setGoals(response.data || []);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível carregar os objetivos.'));
+      setError(errorMessage(err, 'errorLoad'));
     } finally {
       setLoading(false);
     }
@@ -52,21 +47,21 @@ function SavingsGoalsPage() {
       setForm(defaultForm());
       await fetchGoals();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível guardar o objetivo.'));
+      setError(errorMessage(err, 'errorSave'));
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Tens a certeza que queres eliminar este objetivo?')) return;
+    if (!window.confirm(t('confirmDelete'))) return;
     try {
       await api.delete(`/savings-goal/${id}`);
       await fetchGoals();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível eliminar o objetivo.'));
+      setError(errorMessage(err, 'errorDelete'));
     }
   };
 
-  if (loading) return <div className="page-shell">{t('loading')} {t('savingsGoals').toLowerCase()}...</div>;
+  if (loading) return <div className="page-shell">{t('loading')}</div>;
 
   return (
     <div className="page-shell">
@@ -95,8 +90,8 @@ function SavingsGoalsPage() {
               return (
                 <li key={goal.id} className="budget-item">
                   <div className="list-item-row">
-                    <div><strong>{goal.name}</strong><small>{currency(goal.currentAmount)} of {currency(goal.targetAmount)}{goal.deadline ? ` · ${new Date(goal.deadline).toLocaleDateString('pt-PT')}` : ''}</small></div>
-                    <div className="list-item-actions"><button type="button" className="link-button neutral" onClick={() => { setEditingId(goal.id); setForm({ name: goal.name, targetAmount: goal.targetAmount, currentAmount: goal.currentAmount, deadline: goal.deadline ? goal.deadline.slice(0, 10) : '' }); }}>Edit</button><button type="button" className="link-button" onClick={() => handleDelete(goal.id)}>Delete</button></div>
+                    <div><strong>{goal.name}</strong><small>{formatCurrency(goal.currentAmount)} {t('of')} {formatCurrency(goal.targetAmount)}{goal.deadline ? ` · ${formatDate(goal.deadline)}` : ''}</small></div>
+                    <div className="list-item-actions"><button type="button" className="link-button neutral" onClick={() => { setEditingId(goal.id); setForm({ name: goal.name, targetAmount: goal.targetAmount, currentAmount: goal.currentAmount, deadline: goal.deadline ? goal.deadline.slice(0, 10) : '' }); }}>{t('edit')}</button><button type="button" className="link-button" onClick={() => handleDelete(goal.id)}>{t('delete')}</button></div>
                   </div>
                   <div className="chart-track"><span className={`chart-bar ${completed ? 'income-bar' : 'warning-bar'}`} style={{ width: `${Math.max(percentage, 3)}%` }} /></div>
                   <small className={completed ? 'positive' : ''}>{completed ? t('goalCompleted') : `${Math.round(percentage)}%`}</small>

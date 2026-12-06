@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
-
-const currency = (value) => new Intl.NumberFormat('pt-PT', {
-  style: 'currency',
-  currency: 'EUR',
-  currencyDisplay: 'symbol',
-}).format(value || 0);
 
 const currentMonth = new Date().toISOString().slice(0, 7);
 const defaultForm = () => ({ month: currentMonth, category: '', amount: '' });
 
 function BudgetsPage() {
-  const { t } = useLanguage();
+  const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
   const [spending, setSpending] = useState({});
@@ -38,7 +32,7 @@ function BudgetsPage() {
         }, {})
       );
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível carregar os orçamentos.'));
+      setError(errorMessage(err, 'errorLoad'));
     } finally {
       setLoading(false);
     }
@@ -69,12 +63,12 @@ function BudgetsPage() {
       setForm(defaultForm());
       await fetchData(payload.month);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível guardar o orçamento.'));
+      setError(errorMessage(err, 'errorSave'));
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Tens a certeza que queres eliminar este orçamento?')) {
+    if (!window.confirm(t('confirmDelete'))) {
       return;
     }
 
@@ -82,12 +76,12 @@ function BudgetsPage() {
       await api.delete(`/budget/${id}`);
       await fetchData();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível eliminar o orçamento.'));
+      setError(errorMessage(err, 'errorDelete'));
     }
   };
 
   if (loading) {
-    return <div className="page-shell">{t('loading')} {t('budgets').toLowerCase()}...</div>;
+    return <div className="page-shell">{t('loading')}</div>;
   }
 
   return (
@@ -112,7 +106,7 @@ function BudgetsPage() {
             <div className="form-group">
               <label htmlFor="budget-category">{t('category')}</label>
               <select id="budget-category" name="category" value={form.category} onChange={handleChange} required>
-                <option value="">Select a category</option>
+                <option value="">{t('selectCategory')}</option>
                 {categories.filter((category) => category.type === 'expense').map((category) => (
                   <option key={category.id} value={category.name}>{category.name}</option>
                 ))}
@@ -128,7 +122,7 @@ function BudgetsPage() {
         </section>
 
         <section className="card-panel">
-          <h2>{form.month} budgets</h2>
+          <h2>{t('budgetsFor')} {form.month}</h2>
           <ul className="simple-list">
             {budgets.length === 0 ? <li>{t('noBudgets')}</li> : budgets.map((budget) => {
               const spent = spending[budget.category.toLowerCase()] || 0;
@@ -142,13 +136,13 @@ function BudgetsPage() {
                   <div className="list-item-row">
                     <div>
                       <strong>{budget.category}</strong>
-                      <small>{currency(spent)} of {currency(budget.amount)}</small>
+                      <small>{formatCurrency(spent)} {t('of')} {formatCurrency(budget.amount)}</small>
                       {exceeded && <span className="budget-alert danger">{t('budgetExceeded')}</span>}
                       {warning && <span className="budget-alert warning">{t('budgetUsed')}</span>}
                     </div>
                     <div className="list-item-actions">
-                      <button type="button" className="link-button neutral" onClick={() => { setEditingId(budget.id); setForm({ month: budget.month, category: budget.category, amount: budget.amount }); }}>Edit</button>
-                      <button type="button" className="link-button" onClick={() => handleDelete(budget.id)}>Delete</button>
+                      <button type="button" className="link-button neutral" onClick={() => { setEditingId(budget.id); setForm({ month: budget.month, category: budget.category, amount: budget.amount }); }}>{t('edit')}</button>
+                      <button type="button" className="link-button" onClick={() => handleDelete(budget.id)}>{t('delete')}</button>
                     </div>
                   </div>
                   <div className="chart-track"><span className={`chart-bar ${exceeded ? 'expense-bar' : warning ? 'warning-bar' : 'income-bar'}`} style={{ width: `${Math.max(percentage, 3)}%` }} /></div>

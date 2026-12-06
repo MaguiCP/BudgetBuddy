@@ -1,16 +1,9 @@
 import { useEffect, useState } from 'react';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 
-const currency = (value) =>
-  new Intl.NumberFormat('pt-PT', {
-    style: 'currency',
-    currency: 'EUR',
-    currencyDisplay: 'symbol',
-  }).format(value || 0);
-
 function DashboardPage() {
-  const { t } = useLanguage();
+  const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [dashboard, setDashboard] = useState({
     totalIncome: 0,
     totalExpenses: 0,
@@ -42,7 +35,7 @@ function DashboardPage() {
         setDashboard(response.data);
         setError('');
       } catch (error) {
-        setError(getApiErrorMessage(error, 'Não foi possível carregar o dashboard.'));
+        setError(errorMessage(error, 'errorLoad'));
       } finally {
         setLoading(false);
       }
@@ -52,14 +45,14 @@ function DashboardPage() {
   }, [month, category]);
 
   if (loading) {
-    return <div className="page-shell">Loading dashboard...</div>;
+    return <div className="page-shell">{t('loading')}</div>;
   }
 
   return (
     <div className="page-shell dashboard-page">
       <div className="dashboard-header">
         <div>
-          <p className="eyebrow">Overview</p>
+          <p className="eyebrow">{t('overview')}</p>
           <h1>{t('dashboard')}</h1>
         </div>
 
@@ -86,22 +79,22 @@ function DashboardPage() {
       <div className="stats-grid">
         <div className="stat-card income">
           <span>{t('totalIncome')}</span>
-          <strong>{currency(dashboard.totalIncome)}</strong>
+          <strong>{formatCurrency(dashboard.totalIncome)}</strong>
         </div>
         <div className="stat-card expense">
           <span>{t('totalExpenses')}</span>
-          <strong>{currency(dashboard.totalExpenses)}</strong>
+          <strong>{formatCurrency(dashboard.totalExpenses)}</strong>
         </div>
         <div className="stat-card balance">
           <span>{t('balance')}</span>
-          <strong>{currency(dashboard.balance)}</strong>
+          <strong>{formatCurrency(dashboard.balance)}</strong>
         </div>
       </div>
 
       <div className="dashboard-panels">
         <section className="panel">
           <h2>{t('byCategory')}</h2>
-          <div className="category-chart" aria-label="Spending by category">
+          <div className="category-chart" aria-label={t('byCategory')}>
             {dashboard.byCategory.length === 0 ? (
               <p>{t('noData')}</p>
             ) : (
@@ -113,7 +106,7 @@ function DashboardPage() {
                   <div key={item.category} className="chart-row">
                     <div className="chart-label">
                       <span>{item.category}</span>
-                      <strong>{currency(item.total)}</strong>
+                      <strong>{formatCurrency(item.total)}</strong>
                     </div>
                     <div className="chart-track">
                       <span className={item.total >= 0 ? 'chart-bar income-bar' : 'chart-bar expense-bar'} style={{ width }} />
@@ -138,7 +131,7 @@ function DashboardPage() {
                     <small>{item.category}</small>
                   </div>
                   <span className={item.amount >= 0 ? 'positive' : 'negative'}>
-                    {currency(item.amount)}
+                    {formatCurrency(item.amount)}
                   </span>
                 </li>
               ))
