@@ -75,4 +75,46 @@ describe('Budget API', () => {
 
     expect(deleteResponse.status).toBe(200);
   });
+
+  it('rejects invalid budget data', async () => {
+    const response = await request(server)
+      .post('/api/budget')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ month: '09-2026', category: 'Food', amount: 100 });
+    expect(response.status).toBe(400);
+  });
+
+  it('rejects updating a budget into a duplicate month and category', async () => {
+    const first = await request(server)
+      .post('/api/budget')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ month: '2026-10', category: 'Food', amount: 100 });
+    const second = await request(server)
+      .post('/api/budget')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ month: '2026-10', category: 'Transport', amount: 50 });
+
+    const response = await request(server)
+      .put(`/api/budget/${second.body.budget.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ month: '2026-10', category: 'food', amount: 50 });
+
+    expect(first.status).toBe(201);
+    expect(response.status).toBe(409);
+  });
+
+  it('returns 404 for a budget that does not exist', async () => {
+    const update = await request(server)
+      .put('/api/budget/999')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ month: '2026-09', category: 'Food', amount: 10 });
+    const remove = await request(server).delete('/api/budget/999').set('Authorization', `Bearer ${token}`);
+    expect(update.status).toBe(404);
+    expect(remove.status).toBe(404);
+  });
+
+  it('rejects an invalid budget id', async () => {
+    const response = await request(server).delete('/api/budget/abc').set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(400);
+  });
 });

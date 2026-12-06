@@ -42,4 +42,58 @@ describe('Recurring transactions API', () => {
       expect.objectContaining({ description: 'Rent', amount: -700, type: 'expense' }),
     ]));
   });
+
+  it('lists and updates a recurring transaction', async () => {
+    const list = await request(server)
+      .get('/api/recurring-transaction')
+      .set('Authorization', `Bearer ${token}`);
+    expect(list.status).toBe(200);
+    expect(list.body).toEqual(expect.arrayContaining([expect.objectContaining({ id: recurringId })]));
+
+    const update = await request(server)
+      .put(`/api/recurring-transaction/${recurringId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description: 'Rent', amount: 750, type: 'expense', category: 'Housing', nextDate: '2026-11-01' });
+    expect(update.status).toBe(200);
+    expect(update.body.recurringTransaction.amount).toBe(750);
+  });
+
+  it('rejects invalid recurring transaction data', async () => {
+    const response = await request(server)
+      .post('/api/recurring-transaction')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description: 'Rent', amount: -5, type: 'expense', category: 'Housing' });
+    expect(response.status).toBe(400);
+  });
+
+  it('does not generate an inactive recurring transaction', async () => {
+    const update = await request(server)
+      .put(`/api/recurring-transaction/${recurringId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ description: 'Rent', amount: 750, type: 'expense', category: 'Housing', nextDate: '2026-11-01', active: false });
+    expect(update.status).toBe(200);
+
+    const generate = await request(server)
+      .post(`/api/recurring-transaction/${recurringId}/generate`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(generate.status).toBe(400);
+    expect(generate.body.error).toMatch(/inactive/i);
+  });
+
+  it('returns 404 for a recurring transaction that does not exist', async () => {
+    const payload = { description: 'Rent', amount: 700, type: 'expense', category: 'Housing', nextDate: '2026-10-01' };
+    const update = await request(server).put('/api/recurring-transaction/999').set('Authorization', `Bearer ${token}`).send(payload);
+    const generate = await request(server).post('/api/recurring-transaction/999/generate').set('Authorization', `Bearer ${token}`);
+    const remove = await request(server).delete('/api/recurring-transaction/999').set('Authorization', `Bearer ${token}`);
+    expect(update.status).toBe(404);
+    expect(generate.status).toBe(404);
+    expect(remove.status).toBe(404);
+  });
+
+  it('deletes a recurring transaction', async () => {
+    const remove = await request(server)
+      .delete(`/api/recurring-transaction/${recurringId}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(remove.status).toBe(200);
+  });
 });
