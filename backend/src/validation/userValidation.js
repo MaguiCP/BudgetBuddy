@@ -29,12 +29,6 @@ const userRegistrationSchema = Joi.object({
       'string.email': 'Email must be a valid email address.',
       'any.required': 'Email is required.',
     }),
-  role: Joi.string()
-    .valid('user', 'admin')
-    .default('user')
-    .messages({
-      'any.only': 'Role must be either "user" or "admin".',
-    }),
 });
 
 const userLoginSchema = Joi.object({
@@ -78,6 +72,26 @@ const userProfileSchema = Joi.object({
   }),
 }).with('password', 'currentPassword');
 
+// Used by admins only: every field optional, but at least one must be sent.
+const userAdminUpdateSchema = Joi.object({
+  username: Joi.string().alphanum().min(3).max(30).messages({
+    'string.alphanum': 'Username must contain only alphanumeric characters.',
+    'string.min': 'Username must be at least 3 characters long.',
+    'string.max': 'Username must be at most 30 characters long.',
+  }),
+  email: Joi.string().email().messages({
+    'string.email': 'Email must be a valid email address.',
+  }),
+  password: Joi.string().min(8).messages({
+    'string.min': 'Password must be at least 8 characters long.',
+  }),
+  role: Joi.string().valid('user', 'admin').messages({
+    'any.only': 'Role must be either "user" or "admin".',
+  }),
+}).min(1).messages({
+  'object.min': 'At least one field must be provided.',
+});
+
 export const validateUserRegistration = async (data) => {
   return await userRegistrationSchema.validateAsync(data);
 };
@@ -92,4 +106,8 @@ export const validateUserId = async (data) => {
 
 export const validateUserProfile = async (data) => {
   return await userProfileSchema.validateAsync(data);
+};
+
+export const validateUserAdminUpdate = async (data) => {
+  return await userAdminUpdateSchema.validateAsync(data);
 };

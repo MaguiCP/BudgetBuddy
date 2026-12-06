@@ -11,7 +11,13 @@ import {
   getUsers,
   updateUser,
 } from '../repositories/userRepository.js';
-import { validateUserLogin, validateUserRegistration, validateUserId, validateUserProfile } from '../validation/userValidation.js';
+import {
+  validateUserAdminUpdate,
+  validateUserId,
+  validateUserLogin,
+  validateUserProfile,
+  validateUserRegistration,
+} from '../validation/userValidation.js';
 
 const sanitizeUser = (user) => {
   if (!user) {
@@ -33,7 +39,8 @@ export const registerUser = async (userData) => {
   }
 
   const hashedPassword = await bcrypt.hash(validatedUser.password, 10);
-  const newUser = new User(validatedUser.username, hashedPassword, validatedUser.email, validatedUser.role);
+  // New accounts are always regular users; the role is never taken from the request.
+  const newUser = new User(validatedUser.username, hashedPassword, validatedUser.email, 'user');
   addUser(newUser);
 
   return sanitizeUser(newUser);
@@ -83,10 +90,20 @@ export const updateUserDetails = async (idData, payload) => {
     throw new Error('User not found.');
   }
 
-  const updatedUser = { ...existingUser, ...payload };
+  const validated = await validateUserAdminUpdate(payload);
 
-  if (payload.password) {
-    updatedUser.password = await bcrypt.hash(payload.password, 10);
+  if (validated.username) {
+    const existingUsername = findUserByUsername(validated.username);
+
+    if (existingUsername && existingUsername.id !== existingUser.id) {
+      throw new Error('Username already exists.');
+    }
+  }
+
+  const updatedUser = { ...existingUser, ...validated };
+
+  if (validated.password) {
+    updatedUser.password = await bcrypt.hash(validated.password, 10);
   }
 
   const user = updateUser(id, updatedUser);
