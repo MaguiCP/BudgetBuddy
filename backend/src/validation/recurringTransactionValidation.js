@@ -12,4 +12,6 @@ const recurringSchema = Joi.object({
 
 const idSchema = Joi.object({ id: Joi.number().required() });
 export const validateRecurringTransaction = async (data) => recurringSchema.validateAsync(data);
+// Updates keep the stored value of any field that is not sent (no defaults applied).
+export const validateRecurringTransactionUpdate = async (data) => recurringSchema.validateAsync(data, { noDefaults: true });
 export const validateRecurringTransactionId = async (data) => idSchema.validateAsync(data);

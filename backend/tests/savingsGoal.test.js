@@ -66,4 +66,19 @@ describe('Savings goals API', () => {
     const response = await request(server).delete('/api/savings-goal/abc').set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(400);
   });
+
+  it('keeps the saved amount when an update omits it', async () => {
+    const create = await request(server)
+      .post('/api/savings-goal')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Bike', targetAmount: 800, currentAmount: 300 });
+
+    const update = await request(server)
+      .put(`/api/savings-goal/${create.body.goal.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Road bike', targetAmount: 900 });
+
+    expect(update.status).toBe(200);
+    expect(update.body.goal).toEqual(expect.objectContaining({ name: 'Road bike', targetAmount: 900, currentAmount: 300 }));
+  });
 });

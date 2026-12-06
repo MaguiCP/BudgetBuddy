@@ -1,40 +1,31 @@
 import express from 'express';
-import bodyParser from 'body-parser';
 import dotenv from 'dotenv';
 import path from 'path';
-import cors from 'cors';  // Importando o CORS
+import cors from 'cors';
 import userRoutes from './routes/userRoutes.js';
 import transactionRoutes from './routes/transactionRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import budgetRoutes from './routes/budgetRoutes.js';
 import savingsGoalRoutes from './routes/savingsGoalRoutes.js';
 import recurringTransactionRoutes from './routes/recurringTransactionRoutes.js';
-import rateLimit from 'express-rate-limit';
+import { staticLimiter } from './middlewares/rateLimiters.js';
 
 dotenv.config();
 
 const app = express();
-const frontendBuildPath = path.resolve(process.cwd(), '../frontend/build');
 
-const defaultLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-});
+// Vite writes the production build to frontend/dist. `npm start` runs from the
+// backend folder, so the default resolves next to it; FRONTEND_DIST overrides it.
+const frontendDistPath = process.env.FRONTEND_DIST || path.resolve(process.cwd(), '../frontend/dist');
 
-// Configuração CORS
 app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(express.json());
 
-app.use(bodyParser.json());
-
-// Health check for CI and hosting platforms; kept before the rate limiter.
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
-// Limiter global para todas as requisições
-app.use(defaultLimiter);
-
-// API Routes
+// API routes (each router applies the API rate limiter itself)
 app.use('/api/user', userRoutes);
 app.use('/api/category', categoryRoutes);
 app.use('/api/transaction', transactionRoutes);
@@ -42,10 +33,15 @@ app.use('/api/budget', budgetRoutes);
 app.use('/api/savings-goal', savingsGoalRoutes);
 app.use('/api/recurring-transaction', recurringTransactionRoutes);
 
-// Frontend
-app.use(express.static(frontendBuildPath));
-app.get('*', (req, res) => {
-  res.sendFile(path.join(frontendBuildPath, 'index.html'));
+// Unknown API paths get a JSON 404 instead of the frontend page.
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found.' });
+});
+
+// Frontend: static assets are not rate limited; the page fallback is.
+app.use(express.static(frontendDistPath));
+app.get('*', staticLimiter, (req, res) => {
+  res.sendFile(path.join(frontendDistPath, 'index.html'));
 });
 
 export default app;

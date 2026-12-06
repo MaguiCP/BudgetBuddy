@@ -1,5 +1,5 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { apiLimiter } from '../middlewares/rateLimiters.js';
 import userMiddleware from '../middlewares/userMiddleware.js';
 import {
   createBudgetController,
@@ -9,9 +9,8 @@ import {
 } from '../controllers/budgetController.js';
 
 const router = express.Router();
-const budgetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });
 
-router.use(userMiddleware, budgetLimiter);
+router.use(apiLimiter, userMiddleware);
 router.get('/', getBudgetsController);
 router.post('/', createBudgetController);
 router.put('/:id', updateBudgetController);

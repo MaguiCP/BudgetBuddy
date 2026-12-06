@@ -17,4 +17,6 @@ const savingsGoalSchema = Joi.object({
 const savingsGoalIdSchema = Joi.object({ id: Joi.number().required() });
 
 export const validateSavingsGoal = async (data) => savingsGoalSchema.validateAsync(data);
+// Updates keep the stored value of any field that is not sent (no defaults applied).
+export const validateSavingsGoalUpdate = async (data) => savingsGoalSchema.validateAsync(data, { noDefaults: true });
 export const validateSavingsGoalId = async (data) => savingsGoalIdSchema.validateAsync(data);

@@ -1,6 +1,5 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
-
+import { apiLimiter } from '../middlewares/rateLimiters.js';
 import {
   createCategoryController,
   getAllCategoriesController,
@@ -12,15 +11,10 @@ import userMiddleware from '../middlewares/userMiddleware.js';
 
 const router = express.Router();
 
-const categoryLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
-});
-
-router.post('/', userMiddleware, categoryLimiter, createCategoryController);
-router.get('/', userMiddleware, categoryLimiter, getAllCategoriesController);
-router.get('/:id', userMiddleware, categoryLimiter, getCategoryController);
-router.put('/:id', userMiddleware, categoryLimiter, updateCategoryController);
-router.delete('/:id', userMiddleware, categoryLimiter, deleteCategoryController);
+router.post('/', apiLimiter, userMiddleware, createCategoryController);
+router.get('/', apiLimiter, userMiddleware, getAllCategoriesController);
+router.get('/:id', apiLimiter, userMiddleware, getCategoryController);
+router.put('/:id', apiLimiter, userMiddleware, updateCategoryController);
+router.delete('/:id', apiLimiter, userMiddleware, deleteCategoryController);
 
 export default router;
