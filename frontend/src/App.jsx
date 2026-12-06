@@ -12,12 +12,13 @@ import RecurringTransactionsPage from './pages/RecurringTransactionsPage';
 import AccountPage from './pages/AccountPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import LanguagePicker from './components/LanguagePicker';
 import './styles/global.css';
 import './styles/dashboard.css';
 
 function AppLayout() {
   const { token, setToken } = useAuth();
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navigation = [
@@ -50,11 +51,7 @@ function AppLayout() {
               </div>
             </NavLink>
 
-            <div className="language-picker">
-              <span>{t('language')}</span>
-              <button type="button" className={language === 'pt' ? 'selected' : ''} onClick={() => setLanguage('pt')} aria-label="Português"><img src="https://flagcdn.com/w20/pt.png" alt="" />PT</button>
-              <button type="button" className={language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-label="English"><img src="https://flagcdn.com/w20/gb.png" alt="" />EN</button>
-            </div>
+            <LanguagePicker />
 
             <nav className="side-nav" aria-label="Account navigation">
               <span className="nav-label">{t('workspace')}</span>
@@ -90,10 +87,7 @@ function AppLayout() {
             <nav className="public-nav">
               <NavLink to="/login">{t('login')}</NavLink>
               <NavLink to="/register" className="public-nav-primary">{t('createAccount')}</NavLink>
-              <div className="language-picker public-language-picker">
-                <button type="button" className={language === 'pt' ? 'selected' : ''} onClick={() => setLanguage('pt')} aria-label="Português"><img src="https://flagcdn.com/w20/pt.png" alt="" />PT</button>
-                <button type="button" className={language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-label="English"><img src="https://flagcdn.com/w20/gb.png" alt="" />EN</button>
-              </div>
+              <LanguagePicker className="public-language-picker" showLabel={false} />
             </nav>
           </header>
         )}
@@ -112,11 +106,7 @@ function AppLayout() {
                   {navigation.map((item) => (
                     <NavLink key={item.to} to={item.to} onClick={() => setMobileNavOpen(false)}>{item.label}</NavLink>
                   ))}
-                  <div className="language-picker">
-                    <span>{t('language')}</span>
-                    <button type="button" className={language === 'pt' ? 'selected' : ''} onClick={() => setLanguage('pt')} aria-label="Português"><img src="https://flagcdn.com/w20/pt.png" alt="" />PT</button>
-                    <button type="button" className={language === 'en' ? 'selected' : ''} onClick={() => setLanguage('en')} aria-label="English"><img src="https://flagcdn.com/w20/gb.png" alt="" />EN</button>
-                  </div>
+                  <LanguagePicker />
                   <button type="button" onClick={() => setToken('')}>{t('logout')}</button>
                 </nav>
               )}
