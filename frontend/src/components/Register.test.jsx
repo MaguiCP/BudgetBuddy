@@ -1,9 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 
 import Register from './Register';
 import api from '../services/api';
+import { renderWithLanguage } from '../test/utils';
 
 vi.mock('../services/api', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -29,7 +30,7 @@ describe('Register', () => {
   });
 
   test('renders the registration form', () => {
-    render(
+    renderWithLanguage(
       <MemoryRouter>
         <Register />
       </MemoryRouter>
@@ -49,7 +50,7 @@ describe('Register', () => {
       },
     });
 
-    render(
+    renderWithLanguage(
       <MemoryRouter>
         <Register />
       </MemoryRouter>
@@ -89,7 +90,7 @@ describe('Register', () => {
       },
     });
 
-    render(
+    renderWithLanguage(
       <MemoryRouter>
         <Register />
       </MemoryRouter>
@@ -119,7 +120,7 @@ describe('Register', () => {
   test('shows a generic error when the API response has no error message', async () => {
     api.post.mockRejectedValue(new Error('Network error'));
 
-    render(
+    renderWithLanguage(
       <MemoryRouter>
         <Register />
       </MemoryRouter>
@@ -140,7 +141,7 @@ describe('Register', () => {
     fireEvent.click(screen.getByRole('button', { name: /register/i }));
 
     expect(
-      await screen.findByText(/Não foi possível contactar o servidor/)
+      await screen.findByText(/Couldn't reach the server/)
     ).toBeInTheDocument();
   });
 });

@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
-
-const currency = (value) =>
-  new Intl.NumberFormat('pt-PT', {
-    style: 'currency',
-    currency: 'EUR',
-    currencyDisplay: 'symbol',
-  }).format(value || 0);
 
 const defaultForm = (date = new Date().toISOString().slice(0, 10)) => ({
   description: '',
@@ -26,7 +19,7 @@ const defaultFilters = {
 const PAGE_SIZE = 20;
 
 function TransactionsPage() {
-  const { t } = useLanguage();
+  const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [transactions, setTransactions] = useState([]);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(defaultForm());
@@ -60,7 +53,7 @@ function TransactionsPage() {
       setPage(activePage);
       setCategories(categoriesResponse.data || []);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível carregar as transações.'));
+      setError(errorMessage(err, 'errorLoad'));
     } finally {
       setLoading(false);
     }
@@ -121,12 +114,12 @@ function TransactionsPage() {
       cancelEditing();
       await fetchData();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível guardar a transação.'));
+      setError(errorMessage(err, 'errorSave'));
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Tens a certeza que queres eliminar esta transação?')) {
+    if (!window.confirm(t('confirmDelete'))) {
       return;
     }
 
@@ -134,12 +127,12 @@ function TransactionsPage() {
       await api.delete(`/transaction/${id}`);
       await fetchData();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Não foi possível eliminar a transação.'));
+      setError(errorMessage(err, 'errorDelete'));
     }
   };
 
   if (loading) {
-    return <div className="page-shell">{t('loading')} {t('transactions').toLowerCase()}...</div>;
+    return <div className="page-shell">{t('loading')}</div>;
   }
 
   return (
@@ -232,7 +225,7 @@ function TransactionsPage() {
                 onChange={handleChange}
                 required
               >
-                <option value="">Select a category</option>
+                <option value="">{t('selectCategory')}</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.name}>
                     {category.name}
@@ -271,16 +264,16 @@ function TransactionsPage() {
                   <div>
                     <strong>{item.description}</strong>
                     <small>
-                      {item.category} · {new Date(item.date).toLocaleDateString()}
+                      {item.category} · {formatDate(item.date)}
                     </small>
                   </div>
                   <div className="list-item-actions">
                     <span className={item.amount >= 0 ? 'positive' : 'negative'}>
-                      {currency(item.amount)}
+                      {formatCurrency(item.amount)}
                     </span>
                     <div className="list-item-actions">
-                      <button type="button" className="link-button neutral" onClick={() => startEditing(item)}>Edit</button>
-                      <button type="button" className="link-button" onClick={() => handleDelete(item.id)}>Delete</button>
+                      <button type="button" className="link-button neutral" onClick={() => startEditing(item)}>{t('edit')}</button>
+                      <button type="button" className="link-button" onClick={() => handleDelete(item.id)}>{t('delete')}</button>
                     </div>
                   </div>
                 </li>

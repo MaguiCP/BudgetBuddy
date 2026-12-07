@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api, { getApiErrorMessage } from '../services/api';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -8,7 +8,7 @@ const defaultPassword = { currentPassword: '', password: '', confirmPassword: ''
 
 function AccountPage() {
   const { setToken } = useAuth();
-  const { t } = useLanguage();
+  const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [profile, setProfile] = useState(defaultProfile);
   const [passwordForm, setPasswordForm] = useState(defaultPassword);
   const [profileMessage, setProfileMessage] = useState('');
@@ -24,7 +24,7 @@ function AccountPage() {
         const response = await api.get('/user/me');
         setProfile({ username: response.data.user.username, email: response.data.user.email });
       } catch (err) {
-        setError(getApiErrorMessage(err, 'Unable to load your account.'));
+        setError(errorMessage(err, 'errorLoad'));
       } finally {
         setLoading(false);
       }
@@ -54,7 +54,7 @@ function AccountPage() {
       setToken(response.data.token);
       setProfileMessage(t('profileUpdated'));
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to update your account details.'));
+      setError(errorMessage(err, 'errorSave'));
     } finally {
       setSavingProfile(false);
     }
@@ -81,7 +81,7 @@ function AccountPage() {
       setPasswordForm(defaultPassword);
       setPasswordMessage(t('passwordUpdated'));
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to change your password.'));
+      setError(errorMessage(err, 'errorSave'));
     } finally {
       setSavingPassword(false);
     }

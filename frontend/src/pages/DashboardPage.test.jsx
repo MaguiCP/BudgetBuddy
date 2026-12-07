@@ -49,7 +49,7 @@ describe('DashboardPage', () => {
 
     renderWithLanguage(<DashboardPage />);
 
-    expect(screen.getByText('Loading dashboard...')).toBeInTheDocument();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
 
   test('loads and displays dashboard data', async () => {
@@ -124,7 +124,7 @@ describe('DashboardPage', () => {
     renderWithLanguage(<DashboardPage />);
 
     expect(await screen.findByText('Budget dashboard')).toBeInTheDocument();
-    expect(screen.getByText(/Não foi possível contactar o servidor/)).toBeInTheDocument();
+    expect(screen.getByText(/Couldn't reach the server/)).toBeInTheDocument();
   });
 
   test('keeps every category in the filter after one is selected', async () => {
@@ -154,12 +154,12 @@ describe('DashboardPage', () => {
 
     renderWithLanguage(<DashboardPage />);
 
-    expect(await screen.findByText(/Não foi possível contactar o servidor/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't reach the server/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } });
 
     await waitFor(() => {
-      expect(screen.queryByText(/Não foi possível contactar o servidor/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Couldn't reach the server/)).not.toBeInTheDocument();
     });
   });
 

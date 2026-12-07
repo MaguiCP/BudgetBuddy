@@ -33,7 +33,7 @@ describe('App', () => {
     expect(screen.getAllByText('Transactions').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Categories').length).toBeGreaterThan(0);
     expect(screen.getByText('Log out')).toBeInTheDocument();
-    expect(screen.getByText('Loading dashboard...')).toBeInTheDocument();
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/transaction/summary', expect.any(Object));
   });
 
@@ -57,7 +57,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Terminar sessão' })[1]);
 
-    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     expect(window.localStorage.getItem('token')).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Português' }));
     fireEvent.click(screen.getByRole('link', { name: 'Criar conta' }));
 
-    expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Registar' })).toBeInTheDocument();
   });
 
   test('redirects visitors away from private pages', () => {
@@ -79,6 +79,7 @@ describe('App', () => {
 
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    // No saved language: the app starts in Portuguese.
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
   });
 });

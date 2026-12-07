@@ -7,7 +7,7 @@ export const renderWithLanguage = (ui, language = 'en') => {
 };
 
 // Same formatting the pages use, with whitespace normalised the way Testing Library reads text.
-export const eur = (value) => new Intl.NumberFormat('pt-PT', {
+export const eur = (value, locale = 'en-GB') => new Intl.NumberFormat(locale, {
   style: 'currency',
   currency: 'EUR',
   currencyDisplay: 'symbol',
