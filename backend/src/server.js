@@ -11,7 +11,7 @@ import recurringTransactionRoutes from './routes/recurringTransactionRoutes.js';
 import { staticLimiter } from './middlewares/rateLimiters.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const app = express();
 
@@ -21,6 +21,12 @@ const frontendDistPath = process.env.FRONTEND_DIST || path.resolve(process.cwd()
 
 app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
+// Express 5 leaves req.body undefined when a request has no JSON body. An empty
+// object lets validation answer 400 instead of crashing with a 500.
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
@@ -44,7 +50,8 @@ app.use('/api', errorHandler);
 
 // Frontend: static assets are not rate limited; the page fallback is.
 app.use(express.static(frontendDistPath));
-app.get('*', staticLimiter, (req, res) => {
+// Express 5 needs a named wildcard; the braces also make it match "/".
+app.get('/{*splat}', staticLimiter, (req, res) => {
   res.sendFile(path.join(frontendDistPath, 'index.html'));
 });
 

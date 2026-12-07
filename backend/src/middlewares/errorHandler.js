@@ -1,12 +1,7 @@
 import { AppError } from '../errors.js';
 
-// Express 4 does not catch rejected promises: wrap async handlers so their
-// errors reach the error handler below.
-export const asyncHandler = (handler) => (req, res, next) => {
-  Promise.resolve(handler(req, res, next)).catch(next);
-};
-
-// Express recognises an error handler by its four arguments.
+// Express recognises an error handler by its four arguments. Express 5 also
+// sends here the errors thrown by async controllers.
 export const errorHandler = (err, req, res, next) => {
   // A response that already started cannot be changed: let Express close it.
   if (res.headersSent) {

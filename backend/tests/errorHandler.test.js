@@ -2,7 +2,7 @@ import request from 'supertest';
 import Joi from 'joi';
 
 import app from '../src/server';
-import { asyncHandler, errorHandler } from '../src/middlewares/errorHandler';
+import { errorHandler } from '../src/middlewares/errorHandler';
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from '../src/errors';
 
 const mockResponse = () => {
@@ -59,15 +59,6 @@ describe('errorHandler', () => {
 
     expect(next).toHaveBeenCalledWith(error);
     expect(res.status).not.toHaveBeenCalled();
-  });
-
-  it('passes errors from async handlers to next', async () => {
-    const failure = new NotFoundError();
-    const next = jest.fn();
-
-    await asyncHandler(async () => { throw failure; })({}, {}, next);
-
-    expect(next).toHaveBeenCalledWith(failure);
   });
 });
 
