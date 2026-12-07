@@ -21,8 +21,8 @@ Aplicação web para gerir finanças pessoais: registar receitas e despesas, org
 
 | Parte | Tecnologias |
 | --- | --- |
-| Backend | Node.js 22, Express 4, Joi, jsonwebtoken, bcryptjs, express-rate-limit |
-| Frontend | React 18, Vite, React Router, axios |
+| Backend | Node.js 22, Express 5, Joi, jsonwebtoken, bcryptjs, express-rate-limit |
+| Frontend | React 19, Vite, React Router, axios |
 | Testes | Jest e Supertest (backend), Vitest e Testing Library (frontend) |
 | Qualidade | ESLint, GitHub Actions, CodeQL, Dependabot |
 
