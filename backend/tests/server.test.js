@@ -27,6 +27,20 @@ describe('server wiring', () => {
     expect(response.text).toContain('<title>BudgetBuddy</title>');
   });
 
+  it('serves the frontend page at the root too', async () => {
+    const response = await request(app).get('/');
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('<title>BudgetBuddy</title>');
+  });
+
+  it('rejects a request without a body as invalid, not as a server error', async () => {
+    const response = await request(app).post('/api/user');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBeDefined();
+  });
+
   it('does not rate limit static assets or the health check', async () => {
     for (let i = 0; i < 20; i += 1) {
       expect((await request(app).get('/index.html')).status).toBe(200);
