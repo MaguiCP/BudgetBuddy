@@ -31,12 +31,13 @@ const freePort = () => new Promise((resolve, reject) => {
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-// Starts the API on a free port and waits up to 15 seconds for /api/health.
+// Starts the API on a free port, with a database in memory so the owner's
+// data file is not touched, and waits up to 15 seconds for /api/health.
 const checkBackendHealth = async (cwd) => {
   const port = await freePort();
   const server = spawn(process.execPath, ['src/startServer.js'], {
     cwd,
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), DB_PATH: ':memory:' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';

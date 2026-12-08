@@ -4,8 +4,6 @@
 
 Aplicação web para gerir finanças pessoais: registar receitas e despesas, organizá-las por categorias, definir orçamentos mensais, acompanhar metas de poupança e automatizar transações recorrentes. A interface está em português e em inglês.
 
-> **Nota:** os dados ficam guardados só em memória. Sempre que o backend reinicia, as contas e as transações desaparecem. Ver [Limitações conhecidas](#limitações-conhecidas).
-
 ## Funcionalidades
 
 - **Contas:** registo, login com JWT, alteração dos dados e da password.
@@ -21,7 +19,7 @@ Aplicação web para gerir finanças pessoais: registar receitas e despesas, org
 
 | Parte | Tecnologias |
 | --- | --- |
-| Backend | Node.js 22, Express 5, Joi, jsonwebtoken, bcryptjs, express-rate-limit |
+| Backend | Node.js 22, Express 5, SQLite (better-sqlite3), Joi, jsonwebtoken, bcryptjs, express-rate-limit |
 | Frontend | React 19, Vite, React Router, axios |
 | Testes | Jest e Supertest (backend), Vitest e Testing Library (frontend) |
 | Qualidade | ESLint, GitHub Actions, CodeQL, Dependabot |
@@ -81,6 +79,7 @@ O backend lê um ficheiro `backend/.env` (ver [`backend/.env.example`](backend/.
 | `PORT` | backend | Porta da API | `8080` |
 | `JWT_SECRET` | backend | Segredo para assinar os tokens de login. **Obrigatório em produção**, com pelo menos 32 caracteres | um segredo de desenvolvimento |
 | `NODE_ENV` | backend | `production` ativa a verificação do `JWT_SECRET` | não definido |
+| `DB_PATH` | backend | Ficheiro da base de dados SQLite, relativo à pasta `backend`. `:memory:` não guarda nada | `data/budgetbuddy.db` |
 | `FRONTEND_DIST` | backend | Pasta com o frontend compilado | `../frontend/dist` |
 | `VITE_API_URL` | frontend | Endereço da API (ver [`frontend/.env.example`](frontend/.env.example)) | `http://localhost:8080/api` |
 
@@ -125,7 +124,8 @@ BudgetBuddy/
 │   │   ├── routes/          # URLs da API e middlewares de cada uma
 │   │   ├── controllers/     # lêem o pedido e devolvem a resposta
 │   │   ├── services/        # regras de negócio
-│   │   ├── repositories/    # acesso aos dados (em memória)
+│   │   ├── repositories/    # consultas SQL a cada tabela
+│   │   ├── db/database.js   # liga ao SQLite e cria ou atualiza as tabelas
 │   │   ├── models/          # forma de cada entidade
 │   │   ├── validation/      # esquemas Joi
 │   │   ├── middlewares/     # autenticação, admin, rate limit, erros
@@ -176,9 +176,18 @@ Os erros vêm sempre no formato `{ "error": "mensagem" }`, com o código HTTP ad
 - Validação de todos os dados recebidos com Joi. Campos desconhecidos são rejeitados.
 - CORS só permite `http://localhost:5173`.
 
+## Base de dados
+
+Os dados ficam num ficheiro SQLite, `backend/data/budgetbuddy.db`, criado no primeiro arranque do backend. Não é preciso instalar nem gerir nenhum programa: o pacote `better-sqlite3` trata de tudo.
+
+- **Recomeçar do zero:** para o backend e apaga a pasta `backend/data/`.
+- **Ver os dados:** abre o ficheiro com uma extensão de SQLite para o VS Code ou com o [DB Browser for SQLite](https://sqlitebrowser.org/).
+- **Testes:** usam sempre uma base de dados em memória, por isso nunca tocam nos teus dados. O `npm run check` também.
+- **Apagar uma conta** apaga também as categorias, transações, orçamentos, metas e recorrentes dessa conta.
+- **Mudar as tabelas:** acrescenta um passo novo à lista `migrations` em `backend/src/db/database.js`. Cada base de dados guarda até que passo já chegou (`PRAGMA user_version`) e só corre os que faltam.
+
 ## Limitações conhecidas
 
-- **Sem base de dados:** tudo fica em memória e perde-se quando o servidor reinicia.
 - **Sem forma de criar um admin:** o registo cria sempre contas `user`, e as rotas de admin só servem quem já for admin.
 - **Mensagens de erro do servidor só em inglês:** a interface traduz as mensagens genéricas, mas as que vêm da API (por exemplo "Invalid credentials.") aparecem como a API as envia.
 - **CORS fixo** em `http://localhost:5173`: para outro endereço, é preciso mudar `backend/src/server.js`.

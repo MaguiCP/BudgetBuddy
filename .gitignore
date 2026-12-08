@@ -22,6 +22,9 @@ build/
 dist/
 frontend/build/
 
+# Local SQLite database (backend/data/budgetbuddy.db and its -wal/-shm files)
+backend/data/
+
 # Coverage (tests)
 coverage/
 backend/coverage/

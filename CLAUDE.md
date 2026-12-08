@@ -22,12 +22,14 @@ Personal finance app: Express API (`backend/`) and React SPA (`frontend/`), each
 
 - Express 5, ESM (`"type": "module"`, imports with `.js`), Joi, jsonwebtoken (HS256 pinned), bcryptjs. Jest 30 + Babel 8 + supertest.
 - Layers: `routes` (URL, rate limiter, `userMiddleware`, `adminMiddleware`) → `controllers` (read `req`, send the response) → `services` (rules, Joi validation) → `repositories` (data) → `models`.
-- Data is in memory in the repositories today; a SQLite move is planned.
+- Storage: SQLite through better-sqlite3 (synchronous). `src/db/database.js` opens the file (`DB_PATH`, default `backend/data/budgetbuddy.db`, git-ignored), turns on foreign keys and runs `migrations`: to change the schema, append a step, never edit one that already ran. Column names match the JS fields (`userId`, `nextDate`), so rows come back as the same objects; dates are ISO text, booleans 0/1 (`toDbValue`). Every table has `userId ... ON DELETE CASCADE`.
+- Repositories hold all SQL, with prepared statements and named parameters (never build SQL from input). `findXByUser(userId)` lists one user's records; `updateX(id, changes)` merges the changes into the stored row.
+- Tests use an in-memory database (`NODE_ENV=test`), new for each test file. `npm run check` and the CI health check use `DB_PATH=:memory:`.
 - Errors: throw the typed errors of `src/errors.js` (`BadRequestError`, `NotFoundError`, `ConflictError`…). `middlewares/errorHandler.js` maps them, Joi errors and bad JSON to `{ error }` with the right status. Express 5 forwards async errors itself: no wrapper.
 - Express 5 details: `req.body` is set to `{}` when a request has none (in `server.js`), so validation answers 400; wildcard routes need a name (`'/{*splat}'`).
 - Every route except register, login and `/api/health` needs `Authorization: Bearer <token>`; users only see their own records. `req.user` is the stored user, not the token payload.
 - A schema with defaults must validate updates with `noDefaults: true`, or a partial update resets fields (see the recurring transaction and savings goal validation).
-- Tests: `backend/tests/*.test.js`, through the API with supertest. Each suite registers its own users; there is no reset between suites, so use unique usernames.
+- Tests: `backend/tests/*.test.js`, through the API with supertest. Each test file starts with an empty database, but the tests inside one file share it, so use unique usernames.
 
 ## Frontend (`frontend/`)
 
@@ -39,4 +41,4 @@ Personal finance app: Express API (`backend/`) and React SPA (`frontend/`), each
 
 ## Known limits
 
-No database yet, no way to create an admin, API error messages are English only, CORS is fixed to `http://localhost:5173`. The dev-only `@microsoft/eslint-formatter-sarif` is forced onto ESLint 10 through `overrides` (it loads the project's ESLint); keep that when upgrading.
+No way to create an admin, transactions keep the category name (not a link, so renaming a category does not update them), API error messages are English only, CORS is fixed to `http://localhost:5173`. The dev-only `@microsoft/eslint-formatter-sarif` is forced onto ESLint 10 through `overrides` (it loads the project's ESLint); keep that when upgrading.
