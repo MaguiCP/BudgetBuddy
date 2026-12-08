@@ -4,11 +4,10 @@ import {
   addRecurringTransaction,
   deleteRecurringTransaction,
   findRecurringTransactionById,
-  getRecurringTransactions,
+  findRecurringTransactionsByUser,
   updateRecurringTransaction,
 } from '../repositories/recurringTransactionRepository.js';
 import { addTransaction } from '../repositories/transactionRepository.js';
-import { nextId } from '../utils/id.js';
 import {
   validateRecurringTransaction,
   validateRecurringTransactionId,
@@ -54,7 +53,7 @@ export const createRecurringTransaction = async (data, userId) => {
   ));
 };
 
-export const getUserRecurringTransactions = (userId) => getRecurringTransactions().filter((item) => item.userId === userId);
+export const getUserRecurringTransactions = (userId) => findRecurringTransactionsByUser(userId);
 
 export const updateRecurringTransactionById = async (idData, data, userId) => {
   const { id } = await validateRecurringTransactionId(idData);
@@ -79,7 +78,6 @@ export const generateRecurringTransactionById = async (idData, userId) => {
 
   const amount = recurring.type === 'expense' ? -Math.abs(recurring.amount) : Math.abs(recurring.amount);
   const transaction = {
-    id: nextId(),
     description: recurring.description,
     amount,
     type: recurring.type,

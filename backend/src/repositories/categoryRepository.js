@@ -1,34 +1,32 @@
-const categories = [];
+import { getDb, toRow } from '../db/database.js';
+
+const COLUMNS = ['name', 'type', 'userId', 'createdAt'];
+
+export const findCategoryById = (id) => getDb()
+  .prepare('SELECT * FROM categories WHERE id = ?')
+  .get(Number(id));
+
+export const findCategoriesByUser = (userId) => getDb()
+  .prepare('SELECT * FROM categories WHERE userId = ? ORDER BY id')
+  .all(userId);
 
 export const addCategory = (category) => {
-  categories.push(category);
-  return category;
+  const { lastInsertRowid } = getDb()
+    .prepare('INSERT INTO categories (name, type, userId, createdAt) VALUES (@name, @type, @userId, @createdAt)')
+    .run(toRow(category, COLUMNS));
+  return findCategoryById(lastInsertRowid);
 };
 
-export const getCategories = () => categories;
+export const updateCategory = (id, changes) => {
+  const existing = findCategoryById(id);
+  if (!existing) return null;
 
-export const findCategoryById = (id) => {
-  return categories.find((category) => category.id === Number(id));
+  getDb()
+    .prepare('UPDATE categories SET name = @name, type = @type WHERE id = @id')
+    .run({ ...toRow({ ...existing, ...changes }, ['name', 'type']), id: existing.id });
+  return findCategoryById(existing.id);
 };
 
-export const updateCategory = (id, updatedCategory) => {
-  const index = categories.findIndex((category) => category.id === Number(id));
-
-  if (index === -1) {
-    return null;
-  }
-
-  categories[index] = { ...categories[index], ...updatedCategory };
-  return categories[index];
-};
-
-export const deleteCategory = (id) => {
-  const index = categories.findIndex((category) => category.id === Number(id));
-
-  if (index === -1) {
-    return false;
-  }
-
-  categories.splice(index, 1);
-  return true;
-};
+export const deleteCategory = (id) => getDb()
+  .prepare('DELETE FROM categories WHERE id = ?')
+  .run(Number(id)).changes > 0;

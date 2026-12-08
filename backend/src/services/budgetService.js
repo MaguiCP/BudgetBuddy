@@ -4,7 +4,7 @@ import {
   addBudget,
   deleteBudget,
   findBudgetById,
-  getBudgets,
+  findBudgetsByUser,
   updateBudget,
 } from '../repositories/budgetRepository.js';
 import { validateBudget, validateBudgetId } from '../validation/budgetValidation.js';
@@ -16,8 +16,8 @@ const findForUser = (id, userId) => {
 
 export const createBudget = async (data, userId) => {
   const validated = await validateBudget(data);
-  const duplicate = getBudgets().find(
-    (budget) => budget.userId === userId && budget.month === validated.month && budget.category.toLowerCase() === validated.category.toLowerCase()
+  const duplicate = findBudgetsByUser(userId).find(
+    (budget) => budget.month === validated.month && budget.category.toLowerCase() === validated.category.toLowerCase()
   );
 
   if (duplicate) {
@@ -28,7 +28,7 @@ export const createBudget = async (data, userId) => {
 };
 
 export const getUserBudgets = (userId, month) => {
-  return getBudgets().filter((budget) => budget.userId === userId && (!month || budget.month === month));
+  return findBudgetsByUser(userId).filter((budget) => !month || budget.month === month);
 };
 
 export const updateBudgetById = async (idData, data, userId) => {
@@ -40,8 +40,8 @@ export const updateBudgetById = async (idData, data, userId) => {
   }
 
   const validated = await validateBudget(data);
-  const duplicate = getBudgets().find(
-    (budget) => budget.id !== id && budget.userId === userId && budget.month === validated.month && budget.category.toLowerCase() === validated.category.toLowerCase()
+  const duplicate = findBudgetsByUser(userId).find(
+    (budget) => budget.id !== id && budget.month === validated.month && budget.category.toLowerCase() === validated.category.toLowerCase()
   );
 
   if (duplicate) {

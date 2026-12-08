@@ -1,24 +1,34 @@
-const transactions = [];
+import { getDb, toRow } from '../db/database.js';
+
+const COLUMNS = ['description', 'amount', 'type', 'category', 'date', 'userId'];
+
+export const findTransactionById = (id) => getDb()
+  .prepare('SELECT * FROM transactions WHERE id = ?')
+  .get(Number(id));
+
+export const findTransactionsByUser = (userId) => getDb()
+  .prepare('SELECT * FROM transactions WHERE userId = ? ORDER BY id')
+  .all(userId);
 
 export const addTransaction = (transaction) => {
-  transactions.push(transaction);
-  return transaction;
+  const { lastInsertRowid } = getDb()
+    .prepare(`INSERT INTO transactions (description, amount, type, category, date, userId)
+      VALUES (@description, @amount, @type, @category, @date, @userId)`)
+    .run(toRow(transaction, COLUMNS));
+  return findTransactionById(lastInsertRowid);
 };
 
-export const getTransactions = () => transactions;
+export const updateTransaction = (id, changes) => {
+  const existing = findTransactionById(id);
+  if (!existing) return null;
 
-export const findTransactionById = (id) => transactions.find((transaction) => transaction.id === Number(id));
-
-export const updateTransaction = (id, data) => {
-  const index = transactions.findIndex((transaction) => transaction.id === Number(id));
-  if (index === -1) return null;
-  transactions[index] = { ...transactions[index], ...data };
-  return transactions[index];
+  getDb()
+    .prepare(`UPDATE transactions SET description = @description, amount = @amount, type = @type,
+      category = @category, date = @date WHERE id = @id`)
+    .run({ ...toRow({ ...existing, ...changes }, COLUMNS), id: existing.id });
+  return findTransactionById(existing.id);
 };
 
-export const deleteTransaction = (id) => {
-  const index = transactions.findIndex((transaction) => transaction.id === Number(id));
-  if (index === -1) return false;
-  transactions.splice(index, 1);
-  return true;
-};
+export const deleteTransaction = (id) => getDb()
+  .prepare('DELETE FROM transactions WHERE id = ?')
+  .run(Number(id)).changes > 0;

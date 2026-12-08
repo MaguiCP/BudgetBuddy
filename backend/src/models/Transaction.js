@@ -1,5 +1,3 @@
-import { nextId } from '../utils/id.js';
-
 // Expenses are stored as negative amounts and income as positive ones.
 export const signedAmount = (amount, type) => (type === 'expense' ? -Math.abs(Number(amount)) : Math.abs(Number(amount)));
 
@@ -7,8 +5,8 @@ export const signedAmount = (amount, type) => (type === 'expense' ? -Math.abs(Nu
 export const transactionType = (transaction) => transaction.type || (transaction.amount >= 0 ? 'income' : 'expense');
 
 class Transaction {
+  // The database gives each record its id when it is saved.
   constructor(description, amount, category, userId, date = new Date(), type) {
-    this.id = nextId();
     this.category = category;
     this.description = description;
     this.type = type || (Number(amount) >= 0 ? 'income' : 'expense');

@@ -1,8 +1,5 @@
-import { nextId } from '../utils/id.js';
-
 class SavingsGoal {
   constructor(name, targetAmount, currentAmount, deadline, userId) {
-    this.id = nextId();
     this.name = name;
     this.targetAmount = Number(targetAmount);
     this.currentAmount = Number(currentAmount || 0);

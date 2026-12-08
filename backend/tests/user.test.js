@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import app from '../src/server';
 import { getJwtSecret } from '../src/config/env';
 import { findUserByUsername, updateUser } from '../src/repositories/userRepository';
+import { findCategoriesByUser } from '../src/repositories/categoryRepository';
 
 describe('User API', () => {
   let server;
@@ -232,8 +233,12 @@ describe('User API', () => {
       expect(notFound.body.error).toBe('User not found.');
     });
 
-    it('deletes a user, whose token then stops working', async () => {
+    it('deletes a user and their data, and their token then stops working', async () => {
       const deletedUserToken = await login('updateduser', 'newpassword');
+      const created = await request(server).post('/api/category')
+        .set('Authorization', `Bearer ${deletedUserToken}`)
+        .send({ name: 'Groceries', type: 'expense' });
+      expect(created.status).toBe(201);
 
       const response = await asAdmin(request(server).delete(`/api/user/${secondaryUserId}`));
       expect(response.status).toBe(200);
@@ -241,6 +246,7 @@ describe('User API', () => {
 
       const afterDelete = await request(server).get('/api/user/me').set('Authorization', `Bearer ${deletedUserToken}`);
       expect(afterDelete.status).toBe(401);
+      expect(findCategoriesByUser(secondaryUserId)).toEqual([]);
     });
 
     it('rejects deleting an invalid or unknown user', async () => {

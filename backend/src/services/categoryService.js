@@ -3,29 +3,27 @@ import Category from '../models/Category.js';
 import {
   addCategory,
   deleteCategory,
+  findCategoriesByUser,
   findCategoryById,
-  getCategories,
   updateCategory,
 } from '../repositories/categoryRepository.js';
 import { validateCategory, validateCategoryId } from '../validation/categoryValidation.js';
 
 export const createCategory = async (categoryData, userId) => {
   const validatedCategory = await validateCategory(categoryData);
-  const existingCategory = getCategories().find(
-    (category) => category.name.toLowerCase() === validatedCategory.name.toLowerCase() && category.userId === userId
+  const existingCategory = findCategoriesByUser(userId).find(
+    (category) => category.name.toLowerCase() === validatedCategory.name.toLowerCase()
   );
 
   if (existingCategory) {
     throw new ConflictError('Category already exists.');
   }
 
-  const newCategory = new Category(validatedCategory.name, validatedCategory.type, userId);
-  addCategory(newCategory);
-  return newCategory;
+  return addCategory(new Category(validatedCategory.name, validatedCategory.type, userId));
 };
 
 export const getAllCategories = (userId) => {
-  return getCategories().filter((category) => category.userId === userId);
+  return findCategoriesByUser(userId);
 };
 
 export const getCategoryById = async (idData, userId) => {
