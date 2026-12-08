@@ -125,6 +125,9 @@ export const getDb = () => {
   return connection;
 };
 
+// Runs fn inside one SQLite transaction: if it throws, none of its writes stay.
+export const inTransaction = (fn) => getDb().transaction(fn)();
+
 export const closeDb = () => {
   if (connection) {
     connection.close();

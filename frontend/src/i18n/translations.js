@@ -102,6 +102,7 @@ const translations = {
     update: 'Update',
     noRecurring: 'No recurring transactions yet.',
     generateNow: 'Generate now',
+    recurringAutomatic: 'Each transaction is created automatically on its date. Use "Generate now" to record it early.',
     // Shared actions and states
     edit: 'Edit',
     delete: 'Delete',
@@ -226,6 +227,7 @@ const translations = {
     update: 'Atualizar',
     noRecurring: 'Ainda não existem transações recorrentes.',
     generateNow: 'Gerar agora',
+    recurringAutomatic: 'Cada transação é criada automaticamente na data prevista. Usa "Gerar agora" para a registar mais cedo.',
     // Ações e estados comuns
     edit: 'Editar',
     delete: 'Eliminar',
