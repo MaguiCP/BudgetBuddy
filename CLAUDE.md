@@ -28,6 +28,7 @@ Personal finance app: Express API (`backend/`) and React SPA (`frontend/`), each
 - Errors: throw the typed errors of `src/errors.js` (`BadRequestError`, `NotFoundError`, `ConflictError`…). `middlewares/errorHandler.js` maps them, Joi errors and bad JSON to `{ error }` with the right status. Express 5 forwards async errors itself: no wrapper.
 - Express 5 details: `req.body` is set to `{}` when a request has none (in `server.js`), so validation answers 400; wildcard routes need a name (`'/{*splat}'`).
 - Every route except register, login and `/api/health` needs `Authorization: Bearer <token>`; users only see their own records. `req.user` is the stored user, not the token payload.
+- Recurring transactions come due by themselves: `dueRecurringMiddleware` runs `generateDueRecurringTransactions(userId)` before the transaction, budget and recurring list routes (no timer; the app is not always running). It catches up missed months on their own dates, at most `MAX_CATCH_UP` per item per call, inside one SQLite transaction (`inTransaction`).
 - A schema with defaults must validate updates with `noDefaults: true`, or a partial update resets fields (see the recurring transaction and savings goal validation).
 - Tests: `backend/tests/*.test.js`, through the API with supertest. Each test file starts with an empty database, but the tests inside one file share it, so use unique usernames.
 

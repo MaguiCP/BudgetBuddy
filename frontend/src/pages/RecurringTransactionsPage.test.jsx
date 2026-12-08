@@ -50,6 +50,7 @@ describe('RecurringTransactionsPage', () => {
     renderWithLanguage(<RecurringTransactionsPage />);
 
     expect(await screen.findByText('No recurring transactions yet.')).toBeInTheDocument();
+    expect(screen.getByText(/created automatically on its date/)).toBeInTheDocument();
   });
 
   test('shows texts, amounts and dates in Portuguese', async () => {
@@ -58,6 +59,7 @@ describe('RecurringTransactionsPage', () => {
     renderWithLanguage(<RecurringTransactionsPage />, 'pt');
 
     expect(await screen.findByRole('heading', { name: 'Transações recorrentes' })).toBeInTheDocument();
+    expect(screen.getByText(/criada automaticamente na data prevista/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Gerar agora' })).toBeInTheDocument();
     expect(screen.getByText((text) => text.includes(eur(700, 'pt-PT')) && text.includes('01/10/2026'))).toBeInTheDocument();
   });

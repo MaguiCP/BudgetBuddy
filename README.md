@@ -12,7 +12,7 @@ Aplicação web para gerir finanças pessoais: registar receitas e despesas, org
 - **Categorias:** de receita ou de despesa, para cada utilizador.
 - **Orçamentos:** um limite mensal por categoria, com aviso quando estás perto do limite ou já o passaste.
 - **Metas de poupança:** valor alvo, valor atual e prazo.
-- **Transações recorrentes:** agendadas mensalmente, com geração manual ("Gerar agora").
+- **Transações recorrentes:** mensais e criadas automaticamente na data prevista. Se a app não for aberta durante uns meses, os meses em falta são criados de uma vez, cada um na sua data (no máximo 24 por recorrente de cada vez). "Gerar agora" regista a próxima mais cedo.
 - **Idioma:** português (pt-PT) ou inglês (en-GB). Os valores em € e as datas seguem a língua escolhida.
 
 ## Tecnologias

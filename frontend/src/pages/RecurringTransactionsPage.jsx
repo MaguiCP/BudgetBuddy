@@ -50,7 +50,7 @@ function RecurringTransactionsPage() {
   if (loading) return <div className="page-shell">{t('loading')}</div>;
   return (
     <div className="page-shell">
-      <div className="section-header"><div><p className="eyebrow">{t('automation')}</p><h1>{t('recurringTransactions')}</h1></div></div>
+      <div className="section-header"><div><p className="eyebrow">{t('automation')}</p><h1>{t('recurringTransactions')}</h1><p className="page-subtitle">{t('recurringAutomatic')}</p></div></div>
       {error && <p className="error-message">{error}</p>}
       <div className="cards-grid">
         <section className="card-panel">
