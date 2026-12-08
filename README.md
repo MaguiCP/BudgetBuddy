@@ -92,6 +92,14 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 ## Testes e qualidade
 
+Para correr tudo o que o CI corre, nos dois projetos, a partir da raiz:
+
+```bash
+npm run check               # ou só um: npm run check -- backend
+```
+
+Faz o ESLint, os testes com cobertura, o `npm audit` das dependências de produção, o build do frontend e um arranque do backend com uma chamada a `/api/health`, e no fim mostra um resumo. Cada passo também se pode correr à parte:
+
 ```bash
 cd backend && npm test      # Jest, com cobertura
 cd frontend && npm test     # Vitest, com cobertura
