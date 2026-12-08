@@ -46,10 +46,7 @@ export const registerUser = async (userData) => {
 
   const hashedPassword = await bcrypt.hash(validatedUser.password, 10);
   // New accounts are always regular users; the role is never taken from the request.
-  const newUser = new User(validatedUser.username, hashedPassword, validatedUser.email, 'user');
-  addUser(newUser);
-
-  return sanitizeUser(newUser);
+  return sanitizeUser(addUser(new User(validatedUser.username, hashedPassword, validatedUser.email, 'user')));
 };
 
 export const loginUser = async (credentials) => {

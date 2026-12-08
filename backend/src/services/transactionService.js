@@ -4,7 +4,7 @@ import {
   addTransaction,
   deleteTransaction,
   findTransactionById,
-  getTransactions,
+  findTransactionsByUser,
   updateTransaction,
 } from '../repositories/transactionRepository.js';
 import { validateTransaction, validateTransactionId } from '../validation/transactionValidation.js';
@@ -17,7 +17,7 @@ const monthKey = (date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 
-const forUser = (userId) => getTransactions().filter((transaction) => transaction.userId === userId);
+const forUser = (userId) => findTransactionsByUser(userId);
 
 // month is YYYY-MM; category matches case-insensitively; type is income or expense.
 const applyFilters = (transactions, { month, category, type } = {}) => transactions.filter((transaction) => (

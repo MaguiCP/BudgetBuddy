@@ -4,7 +4,7 @@ import {
   addSavingsGoal,
   deleteSavingsGoal,
   findSavingsGoalById,
-  getSavingsGoals,
+  findSavingsGoalsByUser,
   updateSavingsGoal,
 } from '../repositories/savingsGoalRepository.js';
 import { validateSavingsGoal, validateSavingsGoalId, validateSavingsGoalUpdate } from '../validation/savingsGoalValidation.js';
@@ -25,7 +25,7 @@ export const createSavingsGoal = async (data, userId) => {
   ));
 };
 
-export const getUserSavingsGoals = (userId) => getSavingsGoals().filter((goal) => goal.userId === userId);
+export const getUserSavingsGoals = (userId) => findSavingsGoalsByUser(userId);
 
 export const updateSavingsGoalById = async (idData, data, userId) => {
   const { id } = await validateSavingsGoalId(idData);

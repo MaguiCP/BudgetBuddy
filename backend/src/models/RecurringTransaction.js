@@ -1,8 +1,5 @@
-import { nextId } from '../utils/id.js';
-
 class RecurringTransaction {
   constructor(description, amount, type, category, frequency, nextDate, userId, active = true) {
-    this.id = nextId();
     this.description = description;
     this.amount = Number(amount);
     this.type = type;
