@@ -18,11 +18,14 @@ const userCategories = [
   { id: 3, name: 'Salary' },
 ];
 
-// Summary responses come from `summaries` in order; /category always returns the user's categories.
+// Summary responses come from `summaries` in order; /category always returns the
+// user's categories and /transaction/report an empty year unless one is given.
+let reportData = [];
 const mockApi = (...summaries) => {
   let call = 0;
   api.get.mockImplementation((url) => {
     if (url === '/category') return Promise.resolve({ data: userCategories });
+    if (url === '/transaction/report') return Promise.resolve({ data: reportData });
     const data = summaries[Math.min(call, summaries.length - 1)];
     call += 1;
     return data instanceof Error ? Promise.reject(data) : Promise.resolve({ data });
@@ -42,6 +45,7 @@ const emptySummary = {
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    reportData = [];
   });
 
   test('shows loading state while dashboard is loading', () => {
@@ -87,7 +91,8 @@ describe('DashboardPage', () => {
 
     renderWithLanguage(<DashboardPage />);
 
-    expect(await screen.findByText('No data yet.')).toBeInTheDocument();
+    // Both the by-category panel and the chart have no data to show.
+    expect(await screen.findAllByText('No data yet.')).toHaveLength(2);
     expect(screen.getByText('No transactions yet.')).toBeInTheDocument();
   });
 
@@ -163,14 +168,47 @@ describe('DashboardPage', () => {
     });
   });
 
-  test('still works when categories cannot be loaded', async () => {
-    api.get.mockImplementation((url) => (url === '/category'
-      ? Promise.reject(new Error('Network error'))
-      : Promise.resolve({ data: emptySummary })));
+  test('asks for the 12 months up to the chosen month and follows the month picker', async () => {
+    reportData = [{ period: '2026-12', incomeTotal: 500, expenseTotal: 200, balance: 300 }];
+    mockApi(emptySummary);
 
     renderWithLanguage(<DashboardPage />);
 
-    expect(await screen.findByText('No data yet.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Income and expenses over time' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Show as table' })).toBeInTheDocument();
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    expect(api.get).toHaveBeenCalledWith('/transaction/report', { params: { months: 12, to: currentMonth } });
+
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-05' } });
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/transaction/report', { params: { months: 12, to: '2026-05' } });
+    });
+  });
+
+  test('shows an error in the chart panel when the report fails', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/category') return Promise.resolve({ data: userCategories });
+      if (url === '/transaction/report') return Promise.reject({ response: { data: { error: 'Report failed.' } } });
+      return Promise.resolve({ data: emptySummary });
+    });
+
+    renderWithLanguage(<DashboardPage />);
+
+    expect(await screen.findByText('Report failed.')).toBeInTheDocument();
+  });
+
+  test('still works when categories cannot be loaded', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/category') return Promise.reject(new Error('Network error'));
+      if (url === '/transaction/report') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: emptySummary });
+    });
+
+    renderWithLanguage(<DashboardPage />);
+
+    // Both the by-category panel and the chart have no data to show.
+    expect(await screen.findAllByText('No data yet.')).toHaveLength(2);
     expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });

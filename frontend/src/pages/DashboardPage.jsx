@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import EvolutionChart from '../components/EvolutionChart';
+
+const REPORT_MONTHS = 12;
 
 function DashboardPage() {
   const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
@@ -16,6 +19,8 @@ function DashboardPage() {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [category, setCategory] = useState('');
   const [categories, setCategories] = useState([]);
+  const [report, setReport] = useState([]);
+  const [reportError, setReportError] = useState('');
 
   // The filter lists every category of the user, not only those in the current
   // result, so picking one category does not hide the others.
@@ -24,6 +29,19 @@ function DashboardPage() {
       .then((response) => setCategories(response.data || []))
       .catch(() => setCategories([]));
   }, []);
+
+  // The chart follows the month picker, not the category filter.
+  useEffect(() => {
+    api.get('/transaction/report', { params: { months: REPORT_MONTHS, to: month } })
+      .then((response) => {
+        setReport(Array.isArray(response.data) ? response.data : []);
+        setReportError('');
+      })
+      .catch((reportFailure) => {
+        setReport([]);
+        setReportError(errorMessage(reportFailure, 'errorLoad'));
+      });
+  }, [month]);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -90,6 +108,12 @@ function DashboardPage() {
           <strong>{formatCurrency(dashboard.balance)}</strong>
         </div>
       </div>
+
+      <section className="panel evolution-panel">
+        <h2>{t('evolutionTitle')}</h2>
+        <p className="page-subtitle">{t('evolutionSubtitle')}</p>
+        {reportError ? <p className="error-message">{reportError}</p> : <EvolutionChart data={report} />}
+      </section>
 
       <div className="dashboard-panels">
         <section className="panel">

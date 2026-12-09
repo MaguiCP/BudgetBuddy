@@ -36,7 +36,8 @@ Personal finance app: Express API (`backend/`) and React SPA (`frontend/`), each
 
 - React 19, Vite, React Router 7, axios (`src/services/api.js`, which also dispatches `budgetbuddy:auth-expired` on a 401). Vitest + Testing Library.
 - i18n: every visible text goes through `t('key')` from `useLanguage()` (`src/context/LanguageContext.jsx`). Keys live in `src/i18n/translations.js` and must exist in both `en` and `pt` (a test checks it). Use `formatCurrency`, `formatDate` and `errorMessage(err, 'errorLoad'|'errorSave'|...)` from the same hook; never format with `Intl` or `toLocaleDateString` in a page.
-- Language default is `pt` (pt-PT); `en` is en-GB. Currency is EUR.
+- Language default is `pt` (pt-PT); `en` is en-GB. Currency is EUR. The hook also gives `formatMonth('YYYY-MM', 'short'|'long')` and `formatAxisAmount` for charts.
+- Charts are hand-drawn SVG (`components/EvolutionChart.jsx`), no chart library: legend, hover and keyboard tooltip, and a table view. Chart colours are blue `#257de0` (income) and orange `#e0621f` (expense), chosen to pass a colour-blindness check; the stat cards keep green and red.
 - Tests: render with `renderWithLanguage(ui, 'en')` and compare money with `eur(value)` from `src/test/utils.jsx`. Mock the API with
   `vi.mock('../services/api', async (importOriginal) => ({ ...(await importOriginal()), default: { get: vi.fn(), ... } }))`.
 
