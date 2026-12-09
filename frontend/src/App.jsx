@@ -17,7 +17,7 @@ import './styles/global.css';
 import './styles/dashboard.css';
 
 function AppLayout() {
-  const { token, setToken } = useAuth();
+  const { user, checking, logout } = useAuth();
   const { t } = useLanguage();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -30,10 +30,15 @@ function AppLayout() {
     { to: '/categories', label: t('categories') },
   ];
 
+  // Wait for GET /user/me before choosing between the login page and the app.
+  if (checking) {
+    return <div className="page-shell" role="status">{t('loading')}</div>;
+  }
+
   return (
     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <div className={`app-shell ${token ? 'account-shell' : 'public-shell'}`}>
-        {token ? (
+      <div className={`app-shell ${user ? 'account-shell' : 'public-shell'}`}>
+        {user ? (
           <aside className="sidebar">
             <div className="brand-lockup">
               <div className="brand-mark">B</div>
@@ -70,7 +75,7 @@ function AppLayout() {
 
             <div className="sidebar-footer">
               <p>{t('smallSteps')}</p>
-              <button type="button" className="logout-btn" onClick={() => setToken('')}>
+              <button type="button" className="logout-btn" onClick={logout}>
                 {t('logout')}
               </button>
             </div>
@@ -93,7 +98,7 @@ function AppLayout() {
         )}
 
         <main className="main-content">
-          {token && (
+          {user && (
             <>
               <div className="mobile-account-bar">
                 <NavLink to="/account" className="mobile-account-link">{t('account')}</NavLink>
@@ -107,13 +112,13 @@ function AppLayout() {
                     <NavLink key={item.to} to={item.to} onClick={() => setMobileNavOpen(false)}>{item.label}</NavLink>
                   ))}
                   <LanguagePicker />
-                  <button type="button" onClick={() => setToken('')}>{t('logout')}</button>
+                  <button type="button" onClick={logout}>{t('logout')}</button>
                 </nav>
               )}
             </>
           )}
           <Routes>
-          <Route path="/" element={<Navigate to={token ? '/dashboard' : '/login'} replace />} />
+          <Route path="/" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route

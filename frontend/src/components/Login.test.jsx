@@ -30,13 +30,13 @@ vi.mock('react-router-dom', async () => {
 });
 
 describe('Login', () => {
-  const setTokenMock = vi.fn();
+  const setUserMock = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     useAuth.mockReturnValue({
-      setToken: setTokenMock,
+      setUser: setUserMock,
     });
   });
 
@@ -56,7 +56,7 @@ describe('Login', () => {
   test('logs in successfully and navigates to dashboard', async () => {
     api.post.mockResolvedValue({
       data: {
-        token: 'test-token',
+        user: { id: 1, username: 'testuser', role: 'user' },
       },
     });
 
@@ -83,7 +83,7 @@ describe('Login', () => {
       });
     });
 
-    expect(setTokenMock).toHaveBeenCalledWith('test-token');
+    expect(setUserMock).toHaveBeenCalledWith({ id: 1, username: 'testuser', role: 'user' });
     expect(navigateMock).toHaveBeenCalledWith('/dashboard');
   });
 
@@ -116,7 +116,7 @@ describe('Login', () => {
       await screen.findByText('Invalid credentials.')
     ).toBeInTheDocument();
 
-    expect(setTokenMock).not.toHaveBeenCalled();
+    expect(setUserMock).not.toHaveBeenCalled();
     expect(navigateMock).not.toHaveBeenCalled();
   });
 

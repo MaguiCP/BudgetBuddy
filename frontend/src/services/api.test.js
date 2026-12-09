@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 
 import api, { AUTH_EXPIRED_EVENT, getApiErrorMessage } from './api';
 
@@ -32,20 +32,9 @@ describe('getApiErrorMessage', () => {
 });
 
 describe('api client', () => {
-  const runRequestInterceptor = (config) => api.interceptors.request.handlers[0].fulfilled(config);
-
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  test('adds the bearer token when the user is logged in', () => {
-    window.localStorage.setItem('token', 'abc');
-
-    expect(runRequestInterceptor({ headers: {} }).headers.Authorization).toBe('Bearer abc');
-  });
-
-  test('sends no authorization header without a token', () => {
-    expect(runRequestInterceptor({ headers: {} }).headers.Authorization).toBeUndefined();
+  test('sends the login cookie with every request', () => {
+    expect(api.defaults.withCredentials).toBe(true);
+    expect(api.interceptors.request.handlers ?? []).toHaveLength(0);
   });
 });
 
@@ -53,15 +42,10 @@ describe('expired session handling', () => {
   const runResponseError = (error) => api.interceptors.response.handlers[0].rejected(error);
   const runResponseSuccess = (response) => api.interceptors.response.handlers[0].fulfilled(response);
 
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  test('announces an expired session on 401 while logged in', async () => {
+  test('announces an expired session on 401', async () => {
     const listener = vi.fn();
     window.addEventListener(AUTH_EXPIRED_EVENT, listener);
-    window.localStorage.setItem('token', 'abc');
-    const error = { response: { status: 401 } };
+    const error = { response: { status: 401 }, config: { url: '/transaction' } };
 
     await expect(runResponseError(error)).rejects.toBe(error);
     expect(listener).toHaveBeenCalledTimes(1);
@@ -69,13 +53,12 @@ describe('expired session handling', () => {
     window.removeEventListener(AUTH_EXPIRED_EVENT, listener);
   });
 
-  test('ignores 401 when logged out (wrong password) and other errors', async () => {
+  test('ignores a wrong password at login and other errors', async () => {
     const listener = vi.fn();
     window.addEventListener(AUTH_EXPIRED_EVENT, listener);
 
-    await expect(runResponseError({ response: { status: 401 } })).rejects.toBeDefined();
-    window.localStorage.setItem('token', 'abc');
-    await expect(runResponseError({ response: { status: 500 } })).rejects.toBeDefined();
+    await expect(runResponseError({ response: { status: 401 }, config: { url: '/user/login' } })).rejects.toBeDefined();
+    await expect(runResponseError({ response: { status: 500 }, config: { url: '/transaction' } })).rejects.toBeDefined();
     await expect(runResponseError(new Error('Network error'))).rejects.toBeDefined();
 
     expect(listener).not.toHaveBeenCalled();

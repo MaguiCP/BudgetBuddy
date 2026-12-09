@@ -11,7 +11,7 @@ function Login() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const { t, errorMessage } = useLanguage();
-  const { setToken } = useAuth();
+  const { setUser } = useAuth();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,7 +22,7 @@ function Login() {
         password,
       });
 
-      setToken(response.data.token);
+      setUser(response.data.user);
       navigate("/dashboard");
     } catch (err) {
       setError(errorMessage(err, 'errorLogin'));

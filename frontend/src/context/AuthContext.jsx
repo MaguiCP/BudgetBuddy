@@ -1,49 +1,51 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { AUTH_EXPIRED_EVENT } from '../services/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import api, { AUTH_EXPIRED_EVENT } from '../services/api';
 
 const AuthContext = createContext(null);
 
+// The login token lives in an httpOnly cookie that this code cannot read. The
+// app only keeps who is logged in: it asks GET /user/me when it opens, and the
+// login and profile responses update it.
 export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(localStorage.getItem('token') || '');
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    if (token) {
-      localStorage.setItem('token', token);
-      return;
-    }
+    // Older versions kept the token in localStorage, where any script could read it.
+    window.localStorage.removeItem('token');
 
-    localStorage.removeItem('token');
-  }, [token]);
+    let active = true;
+    api.get('/user/me')
+      .then((response) => {
+        if (active) setUser(response.data.user);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
 
-  useEffect(() => {
-    if (!token) {
-      return undefined;
-    }
-
-    try {
-      const payload = JSON.parse(window.atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      const expiresInMs = payload.exp * 1000 - Date.now();
-
-      if (expiresInMs <= 0) {
-        setToken('');
-        return undefined;
-      }
-
-      const timeoutId = window.setTimeout(() => setToken(''), expiresInMs);
-      return () => window.clearTimeout(timeoutId);
-    } catch {
-      setToken('');
-      return undefined;
-    }
-  }, [token]);
-
-  useEffect(() => {
-    const logout = () => setToken('');
-    window.addEventListener(AUTH_EXPIRED_EVENT, logout);
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, logout);
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const value = useMemo(() => ({ token, setToken }), [token]);
+  // An expired or invalid cookie makes the API answer 401: back to the login page.
+  useEffect(() => {
+    const expire = () => setUser(null);
+    window.addEventListener(AUTH_EXPIRED_EVENT, expire);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, expire);
+  }, []);
+
+  const logout = useCallback(() => {
+    setUser(null);
+    // The server clears the cookie. If it cannot be reached, the cookie still
+    // expires on its own within the hour.
+    api.post('/user/logout').catch(() => {});
+  }, []);
+
+  const value = useMemo(() => ({ user, checking, setUser, logout }), [user, checking, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
