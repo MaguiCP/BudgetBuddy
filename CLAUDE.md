@@ -27,14 +27,15 @@ Personal finance app: Express API (`backend/`) and React SPA (`frontend/`), each
 - Tests use an in-memory database (`NODE_ENV=test`), new for each test file. `npm run check` and the CI health check use `DB_PATH=:memory:`.
 - Errors: throw the typed errors of `src/errors.js` (`BadRequestError`, `NotFoundError`, `ConflictError`…). `middlewares/errorHandler.js` maps them, Joi errors and bad JSON to `{ error }` with the right status. Express 5 forwards async errors itself: no wrapper.
 - Express 5 details: `req.body` is set to `{}` when a request has none (in `server.js`), so validation answers 400; wildcard routes need a name (`'/{*splat}'`).
-- Every route except register, login and `/api/health` needs `Authorization: Bearer <token>`; users only see their own records. `req.user` is the stored user, not the token payload.
+- Auth: login and `PUT /user/me` set the JWT in an httpOnly `SameSite=Strict` cookie (`src/config/authCookie.js`); the body never carries it. `userMiddleware` reads the cookie, or `Authorization: Bearer <token>` (curl and the tests). Every route except register, login, logout and `/api/health` needs one; users only see their own records. `req.user` is the stored user, not the token payload.
+- Tests get the token with `tokenFrom(response)` from `tests/helpers/auth.js` and send it as a Bearer header. `npm run create-admin -- <username>` (`scripts/createAdmin.js`) is the only way to make an admin.
 - Recurring transactions come due by themselves: `dueRecurringMiddleware` runs `generateDueRecurringTransactions(userId)` before the transaction, budget and recurring list routes (no timer; the app is not always running). It catches up missed months on their own dates, at most `MAX_CATCH_UP` per item per call, inside one SQLite transaction (`inTransaction`).
 - A schema with defaults must validate updates with `noDefaults: true`, or a partial update resets fields (see the recurring transaction and savings goal validation).
 - Tests: `backend/tests/*.test.js`, through the API with supertest. Each test file starts with an empty database, but the tests inside one file share it, so use unique usernames.
 
 ## Frontend (`frontend/`)
 
-- React 19, Vite, React Router 7, axios (`src/services/api.js`, which also dispatches `budgetbuddy:auth-expired` on a 401). Vitest + Testing Library.
+- React 19, Vite, React Router 7, axios (`src/services/api.js`: `withCredentials` for the cookie, and `budgetbuddy:auth-expired` on a 401 other than login). The app never sees the token: `AuthContext` keeps `user` from `GET /user/me` at start-up, `setUser` after login or a profile change, and `logout()` calls `POST /user/logout`. Vitest + Testing Library.
 - i18n: every visible text goes through `t('key')` from `useLanguage()` (`src/context/LanguageContext.jsx`). Keys live in `src/i18n/translations.js` and must exist in both `en` and `pt` (a test checks it). Use `formatCurrency`, `formatDate` and `errorMessage(err, 'errorLoad'|'errorSave'|...)` from the same hook; never format with `Intl` or `toLocaleDateString` in a page.
 - Language default is `pt` (pt-PT); `en` is en-GB. Currency is EUR. The hook also gives `formatMonth('YYYY-MM', 'short'|'long')` and `formatAxisAmount` for charts.
 - Charts are hand-drawn SVG (`components/EvolutionChart.jsx`), no chart library: legend, hover and keyboard tooltip, and a table view. Chart colours are blue `#257de0` (income) and orange `#e0621f` (expense), chosen to pass a colour-blindness check; the stat cards keep green and red.
@@ -43,4 +44,4 @@ Personal finance app: Express API (`backend/`) and React SPA (`frontend/`), each
 
 ## Known limits
 
-No way to create an admin, transactions keep the category name (not a link, so renaming a category does not update them), API error messages are English only, CORS is fixed to `http://localhost:5173`. The dev-only `@microsoft/eslint-formatter-sarif` is forced onto ESLint 10 through `overrides` (it loads the project's ESLint); keep that when upgrading.
+No CSRF token (SameSite=Strict and CORS only), transactions keep the category name (not a link, so renaming a category does not update them), API error messages are English only, CORS is fixed to `http://localhost:5173`. The dev-only `@microsoft/eslint-formatter-sarif` is forced onto ESLint 10 through `overrides` (it loads the project's ESLint); keep that when upgrading.

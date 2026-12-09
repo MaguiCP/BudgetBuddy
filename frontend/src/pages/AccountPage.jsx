@@ -7,7 +7,7 @@ const defaultProfile = { username: '', email: '' };
 const defaultPassword = { currentPassword: '', password: '', confirmPassword: '' };
 
 function AccountPage() {
-  const { setToken } = useAuth();
+  const { setUser } = useAuth();
   const { t, formatCurrency, formatDate, errorMessage } = useLanguage();
   const [profile, setProfile] = useState(defaultProfile);
   const [passwordForm, setPasswordForm] = useState(defaultPassword);
@@ -51,7 +51,8 @@ function AccountPage() {
 
     try {
       const response = await api.put('/user/me', profile);
-      setToken(response.data.token);
+      // The server sends a new cookie; keep the shown username in step.
+      setUser(response.data.user);
       setProfileMessage(t('profileUpdated'));
     } catch (err) {
       setError(errorMessage(err, 'errorSave'));
@@ -77,7 +78,8 @@ function AccountPage() {
         currentPassword: passwordForm.currentPassword,
         password: passwordForm.password,
       });
-      setToken(response.data.token);
+      // The server sends a new cookie; keep the shown username in step.
+      setUser(response.data.user);
       setPasswordForm(defaultPassword);
       setPasswordMessage(t('passwordUpdated'));
     } catch (err) {

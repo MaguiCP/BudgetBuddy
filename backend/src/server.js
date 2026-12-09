@@ -19,7 +19,8 @@ const app = express();
 // backend folder, so the default resolves next to it; FRONTEND_DIST overrides it.
 const frontendDistPath = process.env.FRONTEND_DIST || path.resolve(process.cwd(), '../frontend/dist');
 
-app.use(cors({ origin: 'http://localhost:5173' }));
+// credentials: the frontend dev server sends the login cookie to this API.
+app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
 app.use(express.json());
 // Express 5 leaves req.body undefined when a request has no JSON body. An empty
 // object lets validation answer 400 instead of crashing with a 500.

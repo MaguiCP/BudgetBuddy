@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../src/server';
 import http from 'http';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('Own profile API', () => {
   let server;
@@ -21,7 +22,7 @@ describe('Own profile API', () => {
       .post('/api/user/login')
       .send({ username: 'profileuser', password: 'profilepassword' });
 
-    token = login.body.token;
+    token = tokenFrom(login);
   });
 
   afterAll(async () => {
@@ -44,7 +45,7 @@ describe('Own profile API', () => {
 
     expect(update.status).toBe(200);
     expect(update.body.user.username).toBe('updatedprofile');
-    expect(update.body.token).toBeDefined();
+    expect(tokenFrom(update)).toBeDefined();
   });
 
   it('requires the current password before changing password', async () => {
@@ -62,6 +63,6 @@ describe('Own profile API', () => {
       .send({ username: 'updatedprofile', email: 'updated@example.com', currentPassword: 'profilepassword', password: 'newpassword' });
 
     expect(valid.status).toBe(200);
-    expect(valid.body.token).toBeDefined();
+    expect(tokenFrom(valid)).toBeDefined();
   });
 });

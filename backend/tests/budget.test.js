@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../src/server';
 import http from 'http';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('Budget API', () => {
   let server;
@@ -23,7 +24,7 @@ describe('Budget API', () => {
       .post('/api/user/login')
       .send({ username: 'budgetuser', password: 'budgetpassword' });
 
-    token = loginResponse.body.token;
+    token = tokenFrom(loginResponse);
   });
 
   afterAll(async () => {

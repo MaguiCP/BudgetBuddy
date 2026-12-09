@@ -6,6 +6,7 @@ import { addUser, findUserByUsername } from '../src/repositories/userRepository'
 import { addRecurringTransaction, findRecurringTransactionById } from '../src/repositories/recurringTransactionRepository';
 import { findTransactionsByUser } from '../src/repositories/transactionRepository';
 import { MAX_CATCH_UP, generateDueRecurringTransactions } from '../src/services/recurringTransactionService';
+import { tokenFrom } from './helpers/auth.js';
 
 let userCount = 0;
 const newUser = () => {
@@ -114,7 +115,7 @@ describe('due recurring transactions through the API', () => {
     server = http.createServer(app);
     await new Promise((resolve) => server.listen(resolve));
     await request(server).post('/api/user').send({ username: 'dueapi', password: 'due-password', email: 'dueapi@example.com' });
-    token = (await request(server).post('/api/user/login').send({ username: 'dueapi', password: 'due-password' })).body.token;
+    token = tokenFrom(await request(server).post('/api/user/login').send({ username: 'dueapi', password: 'due-password' }));
   });
 
   afterAll(async () => {

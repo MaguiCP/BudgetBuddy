@@ -38,28 +38,21 @@ export const getApiErrorMessage = (error, fallback = defaultMessages.generic, me
   return fallback;
 };
 
+// withCredentials: send the httpOnly login cookie to the API, which runs on
+// another port (8080) than the Vite dev server (5173).
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api',
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
+  withCredentials: true,
 });
 
 export const AUTH_EXPIRED_EVENT = 'budgetbuddy:auth-expired';
 
-// A 401 while logged in means the session is no longer valid (expired token,
-// deleted account, server restarted). Tell the app so it can log out.
+// A 401 means the session is no longer valid (expired cookie, deleted account).
+// Tell the app so it can log out. A wrong password at login is not a session.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && localStorage.getItem('token')) {
+    if (error.response?.status === 401 && error.config?.url !== '/user/login') {
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }
 

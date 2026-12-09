@@ -2,6 +2,7 @@ import request from 'supertest';
 import http from 'http';
 
 import app from '../src/server';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('GET /api/transaction/report', () => {
   let server;
@@ -16,7 +17,7 @@ describe('GET /api/transaction/report', () => {
     server = http.createServer(app);
     await new Promise((resolve) => server.listen(resolve));
     await request(server).post('/api/user').send({ username: 'reportuser', password: 'report-password', email: 'report@example.com' });
-    token = (await request(server).post('/api/user/login').send({ username: 'reportuser', password: 'report-password' })).body.token;
+    token = tokenFrom(await request(server).post('/api/user/login').send({ username: 'reportuser', password: 'report-password' }));
 
     await add(1000, 'income', '2026-10-15');
     await add(300, 'expense', '2026-10-20');
@@ -70,7 +71,7 @@ describe('GET /api/transaction/report', () => {
 
   it("does not count other users' transactions", async () => {
     await request(server).post('/api/user').send({ username: 'reportother', password: 'report-password', email: 'other@example.com' });
-    const otherToken = (await request(server).post('/api/user/login').send({ username: 'reportother', password: 'report-password' })).body.token;
+    const otherToken = tokenFrom(await request(server).post('/api/user/login').send({ username: 'reportother', password: 'report-password' }));
 
     const response = await request(server).get('/api/transaction/report')
       .set('Authorization', `Bearer ${otherToken}`)

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../src/server';
 import http from 'http';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('Recurring transactions API', () => {
   let server;
@@ -12,7 +13,7 @@ describe('Recurring transactions API', () => {
     await new Promise((resolve) => server.listen(resolve));
     await request(server).post('/api/user').send({ username: 'recurringuser', password: 'recurringpassword', email: 'recurring@example.com' });
     const login = await request(server).post('/api/user/login').send({ username: 'recurringuser', password: 'recurringpassword' });
-    token = login.body.token;
+    token = tokenFrom(login);
   });
 
   afterAll(async () => {

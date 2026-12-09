@@ -19,11 +19,11 @@ vi.mock('../context/AuthContext', () => ({
 }));
 
 describe('AccountPage', () => {
-  const setToken = vi.fn();
+  const setUser = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    useAuth.mockReturnValue({ setToken });
+    useAuth.mockReturnValue({ setUser });
     api.get.mockResolvedValue({ data: { user: { username: 'maria', email: 'maria@example.com' } } });
   });
 
@@ -43,8 +43,8 @@ describe('AccountPage', () => {
     expect(await screen.findByText('User not found.')).toBeInTheDocument();
   });
 
-  test('updates profile details and stores the new token', async () => {
-    api.put.mockResolvedValue({ data: { token: 'new-token' } });
+  test('updates profile details and the logged-in user', async () => {
+    api.put.mockResolvedValue({ data: { user: { username: 'mariana' } } });
 
     renderWithLanguage(<AccountPage />);
     await screen.findByDisplayValue('maria');
@@ -55,7 +55,7 @@ describe('AccountPage', () => {
     await waitFor(() => {
       expect(api.put).toHaveBeenCalledWith('/user/me', { username: 'mariana', email: 'maria@example.com' });
     });
-    expect(setToken).toHaveBeenCalledWith('new-token');
+    expect(setUser).toHaveBeenCalledWith({ username: 'mariana' });
     expect(await screen.findByText('Account details updated.')).toBeInTheDocument();
   });
 
@@ -88,7 +88,7 @@ describe('AccountPage', () => {
   });
 
   test('changes the password', async () => {
-    api.put.mockResolvedValue({ data: { token: 'password-token' } });
+    api.put.mockResolvedValue({ data: { user: { username: 'maria' } } });
 
     renderWithLanguage(<AccountPage />);
     await screen.findByDisplayValue('maria');
@@ -103,7 +103,7 @@ describe('AccountPage', () => {
         password: 'new-password-1',
       });
     });
-    expect(setToken).toHaveBeenCalledWith('password-token');
+    expect(setUser).toHaveBeenCalledWith({ username: 'maria' });
     expect(await screen.findByText('Password changed successfully.')).toBeInTheDocument();
   });
 

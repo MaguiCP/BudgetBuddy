@@ -6,7 +6,7 @@ Aplicação web para gerir finanças pessoais: registar receitas e despesas, org
 
 ## Funcionalidades
 
-- **Contas:** registo, login com JWT, alteração dos dados e da password.
+- **Contas:** registo, login com JWT num cookie `httpOnly`, alteração dos dados e da password.
 - **Transações:** criar, editar e apagar, com filtros por mês, categoria e tipo, e paginação.
 - **Dashboard:** totais de receitas, despesas e saldo do mês, um gráfico da evolução de receitas e despesas nos 12 meses até ao mês escolhido (também em tabela), gastos por categoria e últimas transações.
 - **Categorias:** de receita ou de despesa, para cada utilizador.
@@ -69,6 +69,16 @@ cd ../backend && npm start
 ```
 
 Abre http://localhost:8080.
+
+### Criar um administrador
+
+O registo cria sempre contas normais. Para tornar administradora uma conta que já existe:
+
+```bash
+cd backend && npm run create-admin -- <username>
+```
+
+Usa a mesma base de dados que o servidor (`DB_PATH`). A pessoa tem de voltar a entrar para o novo papel contar.
 
 ## Variáveis de ambiente
 
@@ -147,12 +157,12 @@ BudgetBuddy/
 
 ## API
 
-Todas as rotas começam por `/api`. Exceto o registo, o login e `/health`, todas precisam do cabeçalho `Authorization: Bearer <token>`. Cada utilizador só vê os seus próprios dados.
+Todas as rotas começam por `/api`. Exceto o registo, o login, o logout e `/health`, todas precisam de sessão. O login guarda o token num cookie `httpOnly` (`budgetbuddy_token`) que o browser envia sozinho; para testar com `curl`, o cabeçalho `Authorization: Bearer <token>` também serve. Cada utilizador só vê os seus próprios dados.
 
 | Recurso | Rotas |
 | --- | --- |
 | Estado | `GET /health` |
-| Utilizadores | `POST /user` (registo) · `POST /user/login` · `GET`/`PUT /user/me` |
+| Utilizadores | `POST /user` (registo) · `POST /user/login` · `POST /user/logout` · `GET`/`PUT /user/me` |
 | Utilizadores (admin) | `GET /user` · `GET`/`PUT`/`DELETE /user/:id` |
 | Categorias | `GET`/`POST /category` · `GET`/`PUT`/`DELETE /category/:id` |
 | Transações | `GET`/`POST /transaction` · `GET`/`PUT`/`DELETE /transaction/:id` |
@@ -170,7 +180,8 @@ Os erros vêm sempre no formato `{ "error": "mensagem" }`, com o código HTTP ad
 
 ## Segurança
 
-- Passwords guardadas com bcrypt. Tokens JWT com o algoritmo fixado em HS256.
+- Passwords guardadas com bcrypt. Tokens JWT com o algoritmo fixado em HS256, válidos durante 1 hora.
+- O token fica num cookie `httpOnly` (o JavaScript da página não o consegue ler), `SameSite=Strict` (pedidos que começam noutro site não o levam) e `Secure` em produção.
 - Em cada pedido, o utilizador e o papel (`user` ou `admin`) são lidos do servidor, não do token. Um token de uma conta apagada deixa de funcionar.
 - Limites de pedidos: mais apertados no login e no registo, e gerais no resto da API.
 - Validação de todos os dados recebidos com Joi. Campos desconhecidos são rejeitados.
@@ -188,7 +199,8 @@ Os dados ficam num ficheiro SQLite, `backend/data/budgetbuddy.db`, criado no pri
 
 ## Limitações conhecidas
 
-- **Sem forma de criar um admin:** o registo cria sempre contas `user`, e as rotas de admin só servem quem já for admin.
+- **Sem token CSRF:** a proteção contra pedidos vindos de outros sites é o `SameSite=Strict` do cookie mais o CORS. Chega para uma app local; online valeria a pena juntar um token CSRF.
+- **Sem forma de terminar a sessão noutros dispositivos:** o logout apaga o cookie deste browser, mas um token copiado continua válido até expirar (1 hora).
 - **Mensagens de erro do servidor só em inglês:** a interface traduz as mensagens genéricas, mas as que vêm da API (por exemplo "Invalid credentials.") aparecem como a API as envia.
 - **CORS fixo** em `http://localhost:5173`: para outro endereço, é preciso mudar `backend/src/server.js`.
 
