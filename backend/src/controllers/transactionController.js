@@ -3,7 +3,6 @@ import {
   deleteTransactionById,
   getReport,
   getSummary,
-  getTotalsByCategory,
   getTransactionById,
   listTransactions,
   updateTransactionById,
@@ -37,10 +36,6 @@ export const getTransactionSummary = (req, res) => {
   res.status(200).json(getSummary(req.user.id, req.query));
 };
 
-export const getTransactionsByCategory = (req, res) => {
-  res.status(200).json(getTotalsByCategory(req.user.id));
-};
-
-export const getTransactionReport = (req, res) => {
-  res.status(200).json(getReport(req.user.id, req.query.interval));
+export const getTransactionReport = async (req, res) => {
+  res.status(200).json(await getReport(req.user.id, req.query));
 };

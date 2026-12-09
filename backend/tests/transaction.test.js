@@ -342,63 +342,6 @@ describe('Transaction API', () => {
     expect(response.body.totalIncome).toBe(0);
   });
 
-  it('should get transactions by category', async () => {
-    const response = await request(server)
-      .get('/api/transaction/by-category')
-      .set('Authorization', `Bearer ${token}`)
-      .query({
-        month: '2026-08',
-      });
-
-    expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
-  });
-
-  it('should get a monthly transaction report', async () => {
-    const response = await request(server)
-      .get('/api/transaction/report')
-      .set('Authorization', `Bearer ${token}`)
-      .query({
-        interval: 'monthly',
-      });
-
-    expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
-  });
-
-  it('should get a daily transaction report', async () => {
-    const response = await request(server)
-      .get('/api/transaction/report')
-      .set('Authorization', `Bearer ${token}`)
-      .query({
-        interval: 'daily',
-      });
-
-    expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
-  });
-
-  it('should get a weekly transaction report', async () => {
-    const response = await request(server)
-      .get('/api/transaction/report')
-      .set('Authorization', `Bearer ${token}`)
-      .query({
-        interval: 'weekly',
-      });
-
-    expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
-  });
-
-  it('should use monthly report interval by default', async () => {
-    const response = await request(server)
-      .get('/api/transaction/report')
-      .set('Authorization', `Bearer ${token}`);
-
-    expect(response.status).toBe(200);
-    expect(response.body).toBeInstanceOf(Array);
-  });
-
   it('sorts newest first and keeps page and limit within bounds', async () => {
     const send = (description, date) => request(server)
       .post('/api/transaction')

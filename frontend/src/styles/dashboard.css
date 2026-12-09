@@ -271,6 +271,145 @@
   color: #d95f5f;
 }
 
+/* Evolution chart. Blue and orange stay apart for red-green colour blindness,
+   unlike the green and red of the stat cards (checked with a CVD validator). */
+.evolution-panel {
+  --chart-income: #257de0;
+  --chart-expense: #e0621f;
+}
+
+.evolution-panel h2 {
+  margin-bottom: 4px;
+}
+
+.evolution-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.chart-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: #4d5369;
+  font-size: 0.86rem;
+}
+
+.chart-legend li,
+.chart-tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legend-swatch.income { background: var(--chart-income); }
+.legend-swatch.expense { background: var(--chart-expense); }
+
+/* Twelve months need some width: on a phone the chart scrolls sideways. */
+.chart-frame {
+  position: relative;
+  overflow-x: auto;
+}
+
+.chart-frame svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+}
+
+.chart-grid line {
+  stroke: #e7e7e7;
+  stroke-width: 1;
+}
+
+.chart-baseline {
+  stroke: #c9cbd6;
+  stroke-width: 1;
+}
+
+.chart-grid text,
+.chart-axis-label {
+  fill: #6a6d86;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-column.income { fill: var(--chart-income); }
+.chart-column.expense { fill: var(--chart-expense); }
+
+.chart-highlight {
+  fill: #f3f4fb;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+
+.chart-hit:focus-visible {
+  stroke: #5d6cff;
+  stroke-width: 2;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 10px 30px rgba(18, 22, 41, 0.14);
+  color: #1d1d2f;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th,
+.chart-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #edf0fb;
+  text-align: right;
+}
+
+.chart-table th:first-child {
+  text-align: left;
+}
+
+.chart-empty {
+  margin: 14px 0 0;
+  color: #6a6d86;
+}
+
 .stack-form {
   display: flex;
   flex-direction: column;

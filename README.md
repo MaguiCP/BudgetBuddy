@@ -8,7 +8,7 @@ Aplicação web para gerir finanças pessoais: registar receitas e despesas, org
 
 - **Contas:** registo, login com JWT, alteração dos dados e da password.
 - **Transações:** criar, editar e apagar, com filtros por mês, categoria e tipo, e paginação.
-- **Dashboard:** totais de receitas, despesas e saldo do mês, gastos por categoria e últimas transações.
+- **Dashboard:** totais de receitas, despesas e saldo do mês, um gráfico da evolução de receitas e despesas nos 12 meses até ao mês escolhido (também em tabela), gastos por categoria e últimas transações.
 - **Categorias:** de receita ou de despesa, para cada utilizador.
 - **Orçamentos:** um limite mensal por categoria, com aviso quando estás perto do limite ou já o passaste.
 - **Metas de poupança:** valor alvo, valor atual e prazo.
@@ -156,7 +156,7 @@ Todas as rotas começam por `/api`. Exceto o registo, o login e `/health`, todas
 | Utilizadores (admin) | `GET /user` · `GET`/`PUT`/`DELETE /user/:id` |
 | Categorias | `GET`/`POST /category` · `GET`/`PUT`/`DELETE /category/:id` |
 | Transações | `GET`/`POST /transaction` · `GET`/`PUT`/`DELETE /transaction/:id` |
-| Resumos | `GET /transaction/summary` · `GET /transaction/by-category` · `GET /transaction/report?interval=daily\|weekly\|monthly` |
+| Resumos | `GET /transaction/summary?month=AAAA-MM` · `GET /transaction/report?months=12&to=AAAA-MM` (receitas, despesas e saldo por mês, do mais antigo para o mais recente, com os meses vazios a zero; `months` vai de 1 a 24) |
 | Orçamentos | `GET`/`POST /budget` · `PUT`/`DELETE /budget/:id` |
 | Metas de poupança | `GET`/`POST /savings-goal` · `PUT`/`DELETE /savings-goal/:id` |
 | Recorrentes | `GET`/`POST /recurring-transaction` · `PUT`/`DELETE /recurring-transaction/:id` · `POST /recurring-transaction/:id/generate` |

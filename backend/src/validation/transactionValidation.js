@@ -51,6 +51,23 @@ const transactionIdSchema = Joi.object({
     }),
 });
 
+export const REPORT_MONTHS = { default: 12, max: 24 };
+
+// GET /transaction/report: how many months to return, ending at `to` (YYYY-MM).
+const reportQuerySchema = Joi.object({
+  months: Joi.number().integer().min(1).max(REPORT_MONTHS.max).default(REPORT_MONTHS.default)
+    .messages({
+      'number.base': 'Months must be a number.',
+      'number.integer': 'Months must be a whole number.',
+      'number.min': 'Months must be at least 1.',
+      'number.max': `Months must be at most ${REPORT_MONTHS.max}.`,
+    }),
+  to: Joi.string().pattern(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .messages({ 'string.pattern.base': 'To must be a month as YYYY-MM.' }),
+});
+
+export const validateReportQuery = async (query) => reportQuerySchema.validateAsync(query);
+
 export const validateTransaction = async (data) => {
   return await transactionSchema.validateAsync(data);
 };

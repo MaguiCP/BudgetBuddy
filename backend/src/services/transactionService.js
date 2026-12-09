@@ -7,7 +7,7 @@ import {
   findTransactionsByUser,
   updateTransaction,
 } from '../repositories/transactionRepository.js';
-import { validateTransaction, validateTransactionId } from '../validation/transactionValidation.js';
+import { validateReportQuery, validateTransaction, validateTransactionId } from '../validation/transactionValidation.js';
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 100;
@@ -127,40 +127,32 @@ export const getSummary = (userId, { month, category } = {}) => {
   };
 };
 
-export const getTotalsByCategory = (userId) => totalsByCategory(forUser(userId), (t) => Number(t.amount));
+// Income, expenses and balance for each of the last `months` months up to `to`
+// (YYYY-MM, default the current month), oldest first. Months with no
+// transactions are included with zeros, so a chart has no gaps.
+export const getReport = async (userId, query = {}) => {
+  const { months, to = monthKey(new Date()) } = await validateReportQuery(query);
+  const [year, month] = to.split('-').map(Number);
 
-const periodKey = (date, interval) => {
-  const d = new Date(date);
-
-  if (interval === 'daily') {
-    return d.toISOString().split('T')[0];
+  const rows = new Map();
+  for (let i = months - 1; i >= 0; i -= 1) {
+    // Date handles the year change: month -3 of 2026 is October 2025.
+    const period = monthKey(new Date(year, month - 1 - i, 1));
+    rows.set(period, { period, incomeTotal: 0, expenseTotal: 0, balance: 0 });
   }
 
-  if (interval === 'weekly') {
-    const startOfYear = new Date(d.getFullYear(), 0, 1);
-    const weekNumber = Math.ceil((((d - startOfYear) / 86400000) + 1) / 7);
-    return `${d.getFullYear()}-W${weekNumber}`;
-  }
+  forUser(userId).forEach((transaction) => {
+    const row = rows.get(monthKey(transaction.date));
+    if (!row) return;
 
-  return monthKey(d);
-};
-
-export const getReport = (userId, interval = 'monthly') => {
-  const periods = forUser(userId).reduce((result, transaction) => {
-    const period = periodKey(transaction.date, interval);
-    const totals = result[period] || { incomeTotal: 0, expenseTotal: 0, balance: 0 };
     const amount = Math.abs(Number(transaction.amount));
-
     if (transactionType(transaction) === 'income') {
-      totals.incomeTotal += amount;
+      row.incomeTotal += amount;
     } else {
-      totals.expenseTotal += amount;
+      row.expenseTotal += amount;
     }
+    row.balance = row.incomeTotal - row.expenseTotal;
+  });
 
-    totals.balance = totals.incomeTotal - totals.expenseTotal;
-    result[period] = totals;
-    return result;
-  }, {});
-
-  return Object.entries(periods).map(([period, totals]) => ({ period, ...totals }));
+  return [...rows.values()];
 };
