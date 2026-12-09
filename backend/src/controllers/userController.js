@@ -1,3 +1,4 @@
+import { clearAuthCookie, setAuthCookie } from '../config/authCookie.js';
 import {
   deleteUserById,
   getAllUsersService,
@@ -14,8 +15,14 @@ export const registerUser = async (req, res) => {
 };
 
 export const loginUser = async (req, res) => {
-  const token = await loginUserService(req.body);
-  res.status(200).json({ token });
+  const { token, user } = await loginUserService(req.body);
+  setAuthCookie(res, token);
+  res.status(200).json({ user });
+};
+
+export const logoutUser = (req, res) => {
+  clearAuthCookie(res);
+  res.status(200).json({ message: 'Logged out.' });
 };
 
 export const getAllUsers = (req, res) => {
@@ -43,6 +50,8 @@ export const getOwnProfile = async (req, res) => {
 };
 
 export const updateOwnProfileController = async (req, res) => {
-  const result = await updateOwnProfile(req.user.id, req.body);
-  res.status(200).json({ message: 'Profile updated successfully!', ...result });
+  // The username in the token changes too, so the cookie gets a new token.
+  const { user, token } = await updateOwnProfile(req.user.id, req.body);
+  setAuthCookie(res, token);
+  res.status(200).json({ message: 'Profile updated successfully!', user });
 };

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../src/server';
 import http from 'http';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('Savings goals API', () => {
   let server;
@@ -12,7 +13,7 @@ describe('Savings goals API', () => {
     await new Promise((resolve) => server.listen(resolve));
     await request(server).post('/api/user').send({ username: 'goaluser', password: 'goalpassword', email: 'goaluser@example.com' });
     const login = await request(server).post('/api/user/login').send({ username: 'goaluser', password: 'goalpassword' });
-    token = login.body.token;
+    token = tokenFrom(login);
   });
 
   afterAll(async () => {

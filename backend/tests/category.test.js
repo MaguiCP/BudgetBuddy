@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../src/server';
 import http from 'http';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('Category API', () => {
   let server;
@@ -31,7 +32,7 @@ describe('Category API', () => {
 
     expect(loginResponse.status).toBe(200);
 
-    token = loginResponse.body.token;
+    token = tokenFrom(loginResponse);
   });
 
   afterAll(async () => {

@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
+import { TOKEN_LIFETIME_SECONDS } from '../config/authCookie.js';
 import { getJwtSecret } from '../config/env.js';
 import {
   BadRequestError,
@@ -36,6 +37,12 @@ const sanitizeUser = (user) => {
   return safeUser;
 };
 
+const signToken = (user) => jwt.sign(
+  { id: user.id, username: user.username, role: user.role },
+  getJwtSecret(),
+  { algorithm: 'HS256', expiresIn: TOKEN_LIFETIME_SECONDS }
+);
+
 export const registerUser = async (userData) => {
   const validatedUser = await validateUserRegistration(userData);
   const existingUser = findUserByUsername(validatedUser.username);
@@ -63,13 +70,9 @@ export const loginUser = async (credentials) => {
     throw new UnauthorizedError('Invalid credentials.');
   }
 
-  const token = jwt.sign(
-    { id: user.id, username: user.username, role: user.role },
-    getJwtSecret(),
-    { expiresIn: '1h' }
-  );
+  const token = signToken(user);
 
-  return token;
+  return { token, user: sanitizeUser(user) };
 };
 
 export const getUserById = async (idData) => {
@@ -145,11 +148,7 @@ export const updateOwnProfile = async (userId, payload) => {
   }
 
   const user = updateUser(userId, updatedUser);
-  const token = jwt.sign(
-    { id: user.id, username: user.username, role: user.role },
-    getJwtSecret(),
-    { expiresIn: '1h' }
-  );
+  const token = signToken(user);
 
   return { user: sanitizeUser(user), token };
 };
@@ -159,4 +158,19 @@ export const deleteUserById = async (idData) => {
   if (!deleteUser(id)) {
     throw new NotFoundError('User not found.');
   }
+};
+
+// Used by `npm run create-admin`: there is no way to become admin through the API.
+export const promoteToAdmin = (username) => {
+  const user = findUserByUsername(String(username ?? '').trim());
+
+  if (!user) {
+    throw new NotFoundError(`User "${username}" not found. Create the account in the app first.`);
+  }
+
+  if (user.role === 'admin') {
+    return { user: sanitizeUser(user), changed: false };
+  }
+
+  return { user: sanitizeUser(updateUser(user.id, { role: 'admin' })), changed: true };
 };

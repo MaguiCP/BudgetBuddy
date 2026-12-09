@@ -6,6 +6,7 @@ import app from '../src/server';
 import { getJwtSecret } from '../src/config/env';
 import { findUserByUsername, updateUser } from '../src/repositories/userRepository';
 import { findCategoriesByUser } from '../src/repositories/categoryRepository';
+import { tokenFrom } from './helpers/auth.js';
 
 describe('User API', () => {
   let server;
@@ -19,7 +20,7 @@ describe('User API', () => {
 
   const login = async (username, password = `${username}-password`) => {
     const response = await request(server).post('/api/user/login').send({ username, password });
-    return response.body.token;
+    return tokenFrom(response);
   };
 
   beforeAll(async () => {
@@ -86,7 +87,7 @@ describe('User API', () => {
         .send({ username: 'testuser', password: 'testuser-password' });
 
       expect(response.status).toBe(200);
-      expect(response.body.token).toBeDefined();
+      expect(tokenFrom(response)).toBeDefined();
     });
 
     it('rejects an unknown username', async () => {

@@ -1,9 +1,12 @@
 import jwt from 'jsonwebtoken';
+import { AUTH_COOKIE, readCookie } from '../config/authCookie.js';
 import { getJwtSecret } from '../config/env.js';
 import { findUserById } from '../repositories/userRepository.js';
 
 const userMiddleware = (req, res, next) => {
-  const token = req.headers['authorization']?.split(' ')[1];
+  // The app sends the cookie; an Authorization: Bearer header still works for
+  // curl and the tests. Other sites cannot set that header, so it is CSRF-safe.
+  const token = readCookie(req, AUTH_COOKIE) ?? req.headers['authorization']?.split(' ')[1];
 
   if (!token) {
     return res.status(401).json({ error: 'No token provided.' });
